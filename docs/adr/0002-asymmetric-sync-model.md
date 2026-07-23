@@ -1,0 +1,3 @@
+# Asymmetric sync model: blocking create, optimistic update/delete
+
+Creating a Task waits for the server to assign an ID before the task appears in Room or the UI — there is no local row until the POST succeeds, avoiding a whole class of pending-ID reconciliation bugs. Toggling complete and deleting a task, by contrast, apply to Room immediately and roll back only if the mock network call fails, because a switch or swipe gesture that doesn't respond instantly reads as broken. These two flows deliberately follow different consistency models; don't "fix" one to match the other without revisiting this tradeoff.

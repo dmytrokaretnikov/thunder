@@ -1,0 +1,3 @@
+# Fake API implementation instead of an OkHttp interceptor
+
+The mock network layer (artificial delay, ~15% failure rate) is implemented as a standalone class implementing the same Kotlin interface as the real Retrofit-backed API service, bound in Koin in place of it. The real Retrofit service (with a live base URL and kotlinx.serialization DTOs) exists in the codebase but is unused while there's no backend. Swapping to a real server later is a one-line Koin binding change, but unlike an OkHttp-interceptor approach, the fake implementation doesn't exercise real request/response serialization — that risk is deferred until a real backend exists.
