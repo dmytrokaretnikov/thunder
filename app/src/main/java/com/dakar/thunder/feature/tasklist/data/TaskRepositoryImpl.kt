@@ -18,24 +18,31 @@ class TaskRepositoryImpl(
     private val dao: TaskDao,
     private val tokenRepository: UserTokenRepository,
 ) : TaskRepository {
+    override fun observeTasks(): Flow<List<Task>> = dao.observeTasks().map { entities -> entities.map { it.toDomain() } }
 
-    override fun observeTasks(): Flow<List<Task>> =
-        dao.observeTasks().map { entities -> entities.map { it.toDomain() } }
+    override suspend fun refresh(): Result<Unit> =
+        runCatching {
+            val token = tokenRepository.getToken()
+            val dtos = api.getTasks(token)
+            dao.replaceAll(dtos.map { it.toEntity() })
+        }
 
-    override suspend fun refresh(): Result<Unit> = runCatching {
-        val token = tokenRepository.getToken()
-        val dtos = api.getTasks(token)
-        dao.replaceAll(dtos.map { it.toEntity() })
-    }
+    override suspend fun create(
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit> =
+        runCatching {
+            val token = tokenRepository.getToken()
+            val request = CreateTaskRequest(title = title, notes = notes, priority = priority.wireValue, done = false)
+            val created = api.createTask(token, request)
+            dao.insertAll(listOf(created.toEntity()))
+        }
 
-    override suspend fun create(title: String, notes: String, priority: Priority): Result<Unit> = runCatching {
-        val token = tokenRepository.getToken()
-        val request = CreateTaskRequest(title = title, notes = notes, priority = priority.wireValue, done = false)
-        val created = api.createTask(token, request)
-        dao.insertAll(listOf(created.toEntity()))
-    }
-
-    override suspend fun setDone(taskId: Long, done: Boolean): Result<Unit> {
+    override suspend fun setDone(
+        taskId: Long,
+        done: Boolean,
+    ): Result<Unit> {
         val original = dao.getById(taskId) ?: return Result.failure(IllegalStateException("Task $taskId not found"))
         if (original.done == done) return Result.success(Unit)
 
@@ -49,13 +56,19 @@ class TaskRepositoryImpl(
         }
     }
 
-    override suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit> = runCatching {
-        val original = dao.getById(taskId) ?: error("Task $taskId not found")
-        val token = tokenRepository.getToken()
-        val request = original.copy(title = title, notes = notes, priority = priority.wireValue).toDto()
-        val updated = api.updateTask(token, request)
-        dao.insertAll(listOf(updated.toEntity()))
-    }
+    override suspend fun update(
+        taskId: Long,
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit> =
+        runCatching {
+            val original = dao.getById(taskId) ?: error("Task $taskId not found")
+            val token = tokenRepository.getToken()
+            val request = original.copy(title = title, notes = notes, priority = priority.wireValue).toDto()
+            val updated = api.updateTask(token, request)
+            dao.insertAll(listOf(updated.toEntity()))
+        }
 
     override suspend fun delete(taskId: Long): Result<Unit> {
         val original = dao.getById(taskId) ?: return Result.failure(IllegalStateException("Task $taskId not found"))

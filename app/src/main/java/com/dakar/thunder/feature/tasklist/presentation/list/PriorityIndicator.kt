@@ -13,19 +13,24 @@ import androidx.compose.ui.unit.dp
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 
 @Composable
-fun PriorityIndicator(priority: Priority, modifier: Modifier = Modifier) {
+fun PriorityIndicator(
+    priority: Priority,
+    modifier: Modifier = Modifier,
+) {
     val color = priority.indicatorColor()
     Box(
-        modifier = modifier
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(color)
+        modifier =
+            modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(color),
     )
 }
 
 @Composable
-private fun Priority.indicatorColor(): Color = when (this) {
-    Priority.LOW -> MaterialTheme.colorScheme.tertiary
-    Priority.MEDIUM -> MaterialTheme.colorScheme.secondary
-    Priority.HIGH -> MaterialTheme.colorScheme.error
-}
+private fun Priority.indicatorColor(): Color =
+    when (this) {
+        Priority.LOW -> MaterialTheme.colorScheme.tertiary
+        Priority.MEDIUM -> MaterialTheme.colorScheme.secondary
+        Priority.HIGH -> MaterialTheme.colorScheme.error
+    }

@@ -8,14 +8,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Test double: refresh()/create() outcomes and what they populate into the observed tasks are both controllable. */
-class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : TaskRepository {
+class FakeTaskRepository(
+    private val serverTasks: List<Task> = emptyList(),
+) : TaskRepository {
     val tasks = MutableStateFlow<List<Task>>(emptyList())
     var nextRefreshResult: Result<Unit> = Result.success(Unit)
     var nextCreateResult: Result<Unit> = Result.success(Unit)
+
     /** When set, create() suspends here until the test completes it — lets tests observe the in-flight state. */
     var createGate: CompletableDeferred<Unit>? = null
     var nextSetDoneResult: Result<Unit> = Result.success(Unit)
     var nextUpdateResult: Result<Unit> = Result.success(Unit)
+
     /** When set, update() suspends here until the test completes it. */
     var updateGate: CompletableDeferred<Unit>? = null
     var refreshCallCount = 0
@@ -40,7 +44,11 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         return result
     }
 
-    override suspend fun create(title: String, notes: String, priority: Priority): Result<Unit> {
+    override suspend fun create(
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit> {
         createCallCount++
         createGate?.await()
         val result = nextCreateResult
@@ -50,7 +58,10 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         return result
     }
 
-    override suspend fun setDone(taskId: Long, done: Boolean): Result<Unit> {
+    override suspend fun setDone(
+        taskId: Long,
+        done: Boolean,
+    ): Result<Unit> {
         setDoneCallCount++
         val result = nextSetDoneResult
         if (result.isSuccess) {
@@ -59,14 +70,20 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         return result
     }
 
-    override suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit> {
+    override suspend fun update(
+        taskId: Long,
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit> {
         updateCallCount++
         updateGate?.await()
         val result = nextUpdateResult
         if (result.isSuccess) {
-            tasks.value = tasks.value.map {
-                if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority) else it
-            }
+            tasks.value =
+                tasks.value.map {
+                    if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority) else it
+                }
         }
         return result
     }

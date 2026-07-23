@@ -10,7 +10,8 @@ import org.koin.dsl.module
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "thunder_prefs")
 
-val preferencesModule = module {
-    single<DataStore<Preferences>> { androidContext().dataStore }
-    single { UserTokenRepository(get()) }
-}
+val preferencesModule =
+    module {
+        single<DataStore<Preferences>> { androidContext().dataStore }
+        single { UserTokenRepository(get()) }
+    }

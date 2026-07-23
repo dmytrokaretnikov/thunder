@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.map
 class FakeTaskDao : TaskDao {
     private val state = MutableStateFlow<List<TaskEntity>>(emptyList())
 
-    override fun observeTasks(): Flow<List<TaskEntity>> =
-        state.map { entities -> entities.sortedBy(TaskEntity::createdAt) }
+    override fun observeTasks(): Flow<List<TaskEntity>> = state.map { entities -> entities.sortedBy(TaskEntity::createdAt) }
 
     override suspend fun getById(id: Long): TaskEntity? = state.value.find { it.id == id }
 

@@ -17,8 +17,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
@@ -79,11 +79,12 @@ fun TaskListScreen(
 
     LaunchedEffect(Unit) {
         viewModel.deleteRequests.collect { taskId ->
-            val result = snackbarHostState.showSnackbar(
-                message = "Task deleted",
-                actionLabel = "Undo",
-                duration = SnackbarDuration.Short,
-            )
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = "Task deleted",
+                    actionLabel = "Undo",
+                    duration = SnackbarDuration.Short,
+                )
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.undoDelete(taskId)
             } else {
@@ -114,11 +115,12 @@ fun TaskListScreen(
         when (val state = uiState) {
             is TaskListUiState.Loading -> LoadingState(modifier = Modifier.padding(innerPadding))
             is TaskListUiState.Empty -> EmptyState(modifier = Modifier.padding(innerPadding))
-            is TaskListUiState.Error -> ErrorState(
-                message = state.message,
-                onRetry = viewModel::refresh,
-                modifier = Modifier.padding(innerPadding),
-            )
+            is TaskListUiState.Error ->
+                ErrorState(
+                    message = state.message,
+                    onRetry = viewModel::refresh,
+                    modifier = Modifier.padding(innerPadding),
+                )
             is TaskListUiState.Content -> {
                 val pendingDeleteIds by viewModel.pendingDeleteIds.collectAsStateWithLifecycle()
                 TaskListContent(
@@ -209,23 +211,25 @@ private fun SwipeableTaskRow(
     onSwipeToDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.StartToEnd || value == SwipeToDismissBoxValue.EndToStart) {
-                onSwipeToDelete()
-            }
-            true
-        },
-    )
+    val dismissState =
+        rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.StartToEnd || value == SwipeToDismissBoxValue.EndToStart) {
+                    onSwipeToDelete()
+                }
+                true
+            },
+        )
     SwipeToDismissBox(
         state = dismissState,
         modifier = modifier,
         backgroundContent = {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Icon(

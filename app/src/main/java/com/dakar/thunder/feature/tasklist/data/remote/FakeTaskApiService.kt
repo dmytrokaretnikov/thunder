@@ -1,9 +1,9 @@
 package com.dakar.thunder.feature.tasklist.data.remote
 
-import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 
 /**
  * In-memory stand-in for the real backend (ADR-0004): simulates latency and an occasional
@@ -14,40 +14,41 @@ class FakeTaskApiService(
     private val delayRangeMs: LongRange = 300L..800L,
 ) : TaskApiService {
     private val mutex = Mutex()
-    private val tasks = mutableListOf(
-        TaskDto(
-            id = 1L,
-            title = "Renew domain registration",
-            notes = "Expires end of month",
-            priority = "High",
-            done = false,
-            createdAt = SEED_BASE_TIME,
-        ),
-        TaskDto(
-            id = 2L,
-            title = "Reply to design feedback",
-            notes = "",
-            priority = "Medium",
-            done = false,
-            createdAt = SEED_BASE_TIME + 1_000,
-        ),
-        TaskDto(
-            id = 3L,
-            title = "Book dentist",
-            notes = "",
-            priority = "Low",
-            done = true,
-            createdAt = SEED_BASE_TIME + 2_000,
-        ),
-        TaskDto(
-            id = 4L,
-            title = "Migrate the analytics pipeline to the new warehouse and validate dashboards",
-            notes = "Long one — check layout",
-            priority = "Medium",
-            done = false,
-            createdAt = SEED_BASE_TIME + 3_000,
-        ),
-    )
+    private val tasks =
+        mutableListOf(
+            TaskDto(
+                id = 1L,
+                title = "Renew domain registration",
+                notes = "Expires end of month",
+                priority = "High",
+                done = false,
+                createdAt = SEED_BASE_TIME,
+            ),
+            TaskDto(
+                id = 2L,
+                title = "Reply to design feedback",
+                notes = "",
+                priority = "Medium",
+                done = false,
+                createdAt = SEED_BASE_TIME + 1_000,
+            ),
+            TaskDto(
+                id = 3L,
+                title = "Book dentist",
+                notes = "",
+                priority = "Low",
+                done = true,
+                createdAt = SEED_BASE_TIME + 2_000,
+            ),
+            TaskDto(
+                id = 4L,
+                title = "Migrate the analytics pipeline to the new warehouse and validate dashboards",
+                notes = "Long one — check layout",
+                priority = "Medium",
+                done = false,
+                createdAt = SEED_BASE_TIME + 3_000,
+            ),
+        )
     private var nextId = 5L
 
     override suspend fun getTasks(token: String): List<TaskDto> {
@@ -55,23 +56,30 @@ class FakeTaskApiService(
         return mutex.withLock { tasks.toList() }
     }
 
-    override suspend fun createTask(token: String, request: CreateTaskRequest): TaskDto {
+    override suspend fun createTask(
+        token: String,
+        request: CreateTaskRequest,
+    ): TaskDto {
         simulateNetwork()
         return mutex.withLock {
-            val created = TaskDto(
-                id = nextId++,
-                title = request.title,
-                notes = request.notes,
-                priority = request.priority,
-                done = request.done,
-                createdAt = System.currentTimeMillis(),
-            )
+            val created =
+                TaskDto(
+                    id = nextId++,
+                    title = request.title,
+                    notes = request.notes,
+                    priority = request.priority,
+                    done = request.done,
+                    createdAt = System.currentTimeMillis(),
+                )
             tasks.add(created)
             created
         }
     }
 
-    override suspend fun updateTask(token: String, request: TaskDto): TaskDto {
+    override suspend fun updateTask(
+        token: String,
+        request: TaskDto,
+    ): TaskDto {
         simulateNetwork()
         return mutex.withLock {
             val index = tasks.indexOfFirst { it.id == request.id }
@@ -80,7 +88,10 @@ class FakeTaskApiService(
         }
     }
 
-    override suspend fun deleteTask(token: String, id: Long) {
+    override suspend fun deleteTask(
+        token: String,
+        id: Long,
+    ) {
         simulateNetwork()
         mutex.withLock { tasks.removeAll { it.id == id } }
     }

@@ -13,7 +13,9 @@ import java.util.UUID
 /**
  * Stubbed per-install user token. Generated once on first read and persisted in DataStore.
  */
-class UserTokenRepository(private val dataStore: DataStore<Preferences>) {
+class UserTokenRepository(
+    private val dataStore: DataStore<Preferences>,
+) {
     private val mutex = Mutex()
 
     suspend fun getToken(): String {
@@ -25,8 +27,7 @@ class UserTokenRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    private suspend fun readToken(): String? =
-        dataStore.data.map { prefs -> prefs[TOKEN_KEY] }.first()
+    private suspend fun readToken(): String? = dataStore.data.map { prefs -> prefs[TOKEN_KEY] }.first()
 
     private companion object {
         val TOKEN_KEY = stringPreferencesKey("user_token")

@@ -17,21 +17,23 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
-
+class TaskListViewModel(
+    private val repository: TaskRepository,
+) : ViewModel() {
     private val isRefreshing = MutableStateFlow(false)
     private val lastError = MutableStateFlow<String?>(null)
     private val hasSuccessfulFetch = MutableStateFlow(false)
     private var refreshJob: Job? = null
 
-    val uiState: StateFlow<TaskListUiState> = combine(
-        repository.observeTasks(),
-        isRefreshing,
-        lastError,
-        hasSuccessfulFetch,
-    ) { tasks, refreshing, error, succeeded ->
-        taskListUiState(tasks, refreshing, error, succeeded)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
+    val uiState: StateFlow<TaskListUiState> =
+        combine(
+            repository.observeTasks(),
+            isRefreshing,
+            lastError,
+            hasSuccessfulFetch,
+        ) { tasks, refreshing, error, succeeded ->
+            taskListUiState(tasks, refreshing, error, succeeded)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
     /** Swiped-away tasks awaiting the Snackbar undo window — hidden in place, never removed from the list. */
     private val _pendingDeleteIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -49,6 +51,7 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
     private var editJob: Job? = null
 
     private val _deleteRequests = Channel<Long>(Channel.BUFFERED)
+
     /**
      * One-shot events, not state — plain [Flow] rather than [StateFlow] so each swipe is
      * delivered to the collector exactly once instead of being replayed as a "current value".
@@ -62,18 +65,19 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
 
     fun refresh() {
         if (refreshJob?.isActive == true) return
-        refreshJob = viewModelScope.launch {
-            isRefreshing.value = true
-            repository.refresh()
-                .onSuccess {
-                    lastError.value = null
-                    hasSuccessfulFetch.value = true
-                }
-                .onFailure { throwable ->
-                    lastError.value = throwable.message ?: "Something went wrong"
-                }
-            isRefreshing.value = false
-        }
+        refreshJob =
+            viewModelScope.launch {
+                isRefreshing.value = true
+                repository
+                    .refresh()
+                    .onSuccess {
+                        lastError.value = null
+                        hasSuccessfulFetch.value = true
+                    }.onFailure { throwable ->
+                        lastError.value = throwable.message ?: "Something went wrong"
+                    }
+                isRefreshing.value = false
+            }
     }
 
     fun openAddTaskDialog() {
@@ -85,26 +89,36 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
         _addTaskState.value = AddTaskUiState(isOpen = false)
     }
 
-    fun createTask(title: String, notes: String, priority: Priority) {
+    fun createTask(
+        title: String,
+        notes: String,
+        priority: Priority,
+    ) {
         if (createJob?.isActive == true) return
-        createJob = viewModelScope.launch {
-            _addTaskState.value = _addTaskState.value.copy(isSaving = true, error = null)
-            repository.create(title, notes, priority)
-                .onSuccess {
-                    _addTaskState.value = AddTaskUiState(isOpen = false)
-                }
-                .onFailure { throwable ->
-                    _addTaskState.value = _addTaskState.value.copy(
-                        isSaving = false,
-                        error = throwable.message ?: "Couldn't save task",
-                    )
-                }
-        }
+        createJob =
+            viewModelScope.launch {
+                _addTaskState.value = _addTaskState.value.copy(isSaving = true, error = null)
+                repository
+                    .create(title, notes, priority)
+                    .onSuccess {
+                        _addTaskState.value = AddTaskUiState(isOpen = false)
+                    }.onFailure { throwable ->
+                        _addTaskState.value =
+                            _addTaskState.value.copy(
+                                isSaving = false,
+                                error = throwable.message ?: "Couldn't save task",
+                            )
+                    }
+            }
     }
 
-    fun setTaskDone(taskId: Long, done: Boolean) {
+    fun setTaskDone(
+        taskId: Long,
+        done: Boolean,
+    ) {
         viewModelScope.launch {
-            repository.setDone(taskId, done)
+            repository
+                .setDone(taskId, done)
                 .onFailure { throwable ->
                     _actionError.value = throwable.message ?: "Couldn't update task"
                 }
@@ -120,22 +134,28 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
         _editTaskState.value = EditTaskUiState()
     }
 
-    fun updateTask(title: String, notes: String, priority: Priority) {
+    fun updateTask(
+        title: String,
+        notes: String,
+        priority: Priority,
+    ) {
         val taskId = _editTaskState.value.task?.id ?: return
         if (editJob?.isActive == true) return
-        editJob = viewModelScope.launch {
-            _editTaskState.value = _editTaskState.value.copy(isSaving = true, error = null)
-            repository.update(taskId, title, notes, priority)
-                .onSuccess {
-                    _editTaskState.value = EditTaskUiState()
-                }
-                .onFailure { throwable ->
-                    _editTaskState.value = _editTaskState.value.copy(
-                        isSaving = false,
-                        error = throwable.message ?: "Couldn't save task",
-                    )
-                }
-        }
+        editJob =
+            viewModelScope.launch {
+                _editTaskState.value = _editTaskState.value.copy(isSaving = true, error = null)
+                repository
+                    .update(taskId, title, notes, priority)
+                    .onSuccess {
+                        _editTaskState.value = EditTaskUiState()
+                    }.onFailure { throwable ->
+                        _editTaskState.value =
+                            _editTaskState.value.copy(
+                                isSaving = false,
+                                error = throwable.message ?: "Couldn't save task",
+                            )
+                    }
+            }
     }
 
     fun requestDelete(taskId: Long) {
@@ -149,7 +169,8 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
 
     fun confirmDelete(taskId: Long) {
         viewModelScope.launch {
-            repository.delete(taskId)
+            repository
+                .delete(taskId)
                 .onFailure { throwable ->
                     _actionError.value = throwable.message ?: "Couldn't delete task"
                 }

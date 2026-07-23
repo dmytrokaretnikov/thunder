@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs ktlint + unit tests before allowing a commit.
+# Enable once with: git config core.hooksPath .githooks
+
+./gradlew ktlintCheck test

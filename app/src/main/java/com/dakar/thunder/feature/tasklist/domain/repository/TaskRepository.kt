@@ -10,13 +10,25 @@ interface TaskRepository {
     suspend fun refresh(): Result<Unit>
 
     /** Blocking create (ADR-0002): no local row exists until the server confirms it. */
-    suspend fun create(title: String, notes: String, priority: Priority): Result<Unit>
+    suspend fun create(
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit>
 
     /** Optimistic update (ADR-0002): applied to Room immediately, rolled back if the PUT fails. */
-    suspend fun setDone(taskId: Long, done: Boolean): Result<Unit>
+    suspend fun setDone(
+        taskId: Long,
+        done: Boolean,
+    ): Result<Unit>
 
     /** Blocking edit, same model as create: Room is untouched until the PUT succeeds. */
-    suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit>
+    suspend fun update(
+        taskId: Long,
+        title: String,
+        notes: String,
+        priority: Priority,
+    ): Result<Unit>
 
     /** Optimistic delete (ADR-0002): removed from Room immediately, restored if the DELETE fails. */
     suspend fun delete(taskId: Long): Result<Unit>

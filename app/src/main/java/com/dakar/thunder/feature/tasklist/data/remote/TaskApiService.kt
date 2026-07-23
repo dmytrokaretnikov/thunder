@@ -13,7 +13,9 @@ import retrofit2.http.PUT
  */
 interface TaskApiService {
     @GET("tasks")
-    suspend fun getTasks(@Header("Authorization") token: String): List<TaskDto>
+    suspend fun getTasks(
+        @Header("Authorization") token: String,
+    ): List<TaskDto>
 
     @POST("task")
     suspend fun createTask(
