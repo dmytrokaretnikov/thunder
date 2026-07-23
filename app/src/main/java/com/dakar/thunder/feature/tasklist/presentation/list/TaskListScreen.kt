@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -175,7 +176,7 @@ private fun TaskListContent(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(state = listState, modifier = modifier) {
-        itemsIndexed(state.tasks, key = { _, task -> task.id }) { _, task ->
+        itemsIndexed(state.tasks, key = { _, task -> task.id }) { index, task ->
             // Rows stay mounted continuously (never added/removed from the list) rather than
             // being filtered out of `state.tasks`. Removing an item outright caused its
             // SwipeToDismissBoxState to be retained (via LazyColumn's slot reuse) and shown
@@ -188,6 +189,9 @@ private fun TaskListContent(
                     onClick = { onTaskClick(task) },
                     onSwipeToDelete = { onSwipeToDelete(task.id) },
                 )
+                if (index != state.tasks.lastIndex) {
+                    HorizontalDivider()
+                }
             }
         }
         if (state.isRefreshing) {
