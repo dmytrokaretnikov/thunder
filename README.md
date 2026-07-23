@@ -2,7 +2,7 @@
 
 A personal task manager for Android. Create, edit, complete, and delete tasks, synced against a (currently stubbed) backend.
 
-<img src="docs/assets/screenshot.png" alt="Task list screen" width="300">
+![Task list screen](docs/assets/screenshot.png)
 
 ## Tech stack
 
