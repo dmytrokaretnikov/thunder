@@ -5,7 +5,7 @@
 - Unit tests: `./gradlew test`
 - Instrumented tests: `./gradlew connectedAndroidTest` (needs a device/emulator — the `android` MCP gives ADB access for this)
 - Lint: `./gradlew ktlintCheck` / `./gradlew ktlintFormat` (or `make ktlint`)
-- Coverage: `./gradlew jacocoTestReport` (or `make coverage`)
+- Coverage: `./gradlew jacocoAggregateReport` (or `make coverage`) — aggregates across `:app`, `:core`, `:feature:tasklist`; opens HTML report
 
 ## One-time setup
 Run `git config core.hooksPath .githooks` — enables the pre-commit hook that auto-formats with ktlint and runs unit tests before each commit.
