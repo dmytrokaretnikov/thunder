@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.dakar.thunder.core.domain.model.Priority
 import com.dakar.thunder.core.domain.model.Task
-import com.dakar.thunder.core.domain.repository.TaskRepository
+import com.dakar.thunder.core.domain.usecase.TaskUseCases
 import com.dakar.thunder.core.mvi.MviViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -29,7 +29,7 @@ private const val KEY_EDITING_TASK_ID = "editing_task_id"
 
 @OptIn(FlowPreview::class)
 class TaskListViewModel(
-    private val repository: TaskRepository,
+    private val useCases: TaskUseCases,
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : MviViewModel<TaskListState, TaskListIntent, TaskListEffect>() {
     // ── Internal reactive state ───────────────────────────────────────────────
@@ -44,7 +44,7 @@ class TaskListViewModel(
     /** Base task-list state derived from the repository + refresh/error signals. */
     private val baseUiState: StateFlow<TaskListUiState> =
         combine(
-            repository.observeTasks(),
+            useCases.observeTasks(),
             isRefreshing,
             lastError,
             hasSuccessfulFetch,
@@ -200,7 +200,7 @@ class TaskListViewModel(
         refreshJob =
             viewModelScope.launch {
                 isRefreshing.value = true
-                repository
+                useCases
                     .refresh()
                     .onSuccess {
                         lastError.value = null
@@ -233,8 +233,8 @@ class TaskListViewModel(
         createJob =
             viewModelScope.launch {
                 addTaskStateMutable.value = addTaskStateMutable.value.copy(isSaving = true, error = null)
-                repository
-                    .create(title, notes, priority, dueDate)
+                useCases
+                    .createTask(title, notes, priority, dueDate)
                     .onSuccess {
                         addTaskStateMutable.value = AddTaskUiState(isOpen = false)
                         savedStateHandle[KEY_ADD_DIALOG_OPEN] = false
@@ -253,7 +253,7 @@ class TaskListViewModel(
         done: Boolean,
     ) {
         viewModelScope.launch {
-            repository
+            useCases
                 .setDone(taskId, done)
                 .onFailure { throwable ->
                     actionErrorMutable.value = throwable.message ?: "Couldn't update task"
@@ -283,8 +283,8 @@ class TaskListViewModel(
         editJob =
             viewModelScope.launch {
                 editTaskStateMutable.value = editTaskStateMutable.value.copy(isSaving = true, error = null)
-                repository
-                    .update(taskId, title, notes, priority, dueDate)
+                useCases
+                    .updateTask(taskId, title, notes, priority, dueDate)
                     .onSuccess {
                         editTaskStateMutable.value = EditTaskUiState()
                         savedStateHandle[KEY_EDITING_TASK_ID] = null
@@ -309,8 +309,8 @@ class TaskListViewModel(
 
     private fun confirmDelete(taskId: Long) {
         viewModelScope.launch {
-            repository
-                .delete(taskId)
+            useCases
+                .deleteTask(taskId)
                 .onFailure { throwable ->
                     actionErrorMutable.value = throwable.message ?: "Couldn't delete task"
                 }
