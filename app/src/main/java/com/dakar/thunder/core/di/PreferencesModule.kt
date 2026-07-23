@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.dakar.thunder.core.theme.ThemePreferenceRepository
 import com.dakar.thunder.core.token.UserTokenRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -14,4 +15,5 @@ val preferencesModule =
     module {
         single<DataStore<Preferences>> { androidContext().dataStore }
         single { UserTokenRepository(get()) }
+        single { ThemePreferenceRepository(get()) }
     }

@@ -20,7 +20,8 @@ import com.dakar.thunder.R
 
 /**
  * App-wide top app bar: title centered (or, in search mode, swapped for a search field), an
- * optional action slot on the right for anything besides search.
+ * optional navigation icon slot on the left, and an optional action slot on the right for
+ * anything besides search.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,9 +32,11 @@ fun ThunderTopAppBar(
     onSearchQueryChange: (String) -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onCloseSearch: () -> Unit = {},
+    navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     CenterAlignedTopAppBar(
+        navigationIcon = navigationIcon,
         title = {
             if (isSearchActive) {
                 TextField(

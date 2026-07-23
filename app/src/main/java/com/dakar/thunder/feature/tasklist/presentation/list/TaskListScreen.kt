@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dakar.thunder.core.theme.AppThemeViewModel
+import com.dakar.thunder.core.ui.SettingsDialog
 import com.dakar.thunder.core.ui.ThunderTopAppBar
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
@@ -54,10 +57,13 @@ import org.koin.androidx.compose.koinViewModel
 fun TaskListScreen(
     modifier: Modifier = Modifier,
     viewModel: TaskListViewModel = koinViewModel(),
+    themeViewModel: AppThemeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val addTaskState by viewModel.addTaskState.collectAsStateWithLifecycle()
     val editTaskState by viewModel.editTaskState.collectAsStateWithLifecycle()
+    val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+    var isSettingsOpen by remember { mutableStateOf(false) }
     val isSearchActive by viewModel.isSearchActive.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
@@ -115,6 +121,11 @@ fun TaskListScreen(
                 onSearchQueryChange = viewModel::updateSearchQuery,
                 onOpenSearch = viewModel::openSearch,
                 onCloseSearch = viewModel::closeSearch,
+                navigationIcon = {
+                    IconButton(onClick = { isSettingsOpen = true }) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                },
                 actions = {
                     SortMenuButton(selected = sortMode, onSelect = viewModel::setSortMode)
                 },
@@ -185,6 +196,14 @@ fun TaskListScreen(
             errorMessage = editTaskState.error,
             onDismiss = viewModel::dismissEditTaskDialog,
             onSave = viewModel::updateTask,
+        )
+    }
+
+    if (isSettingsOpen) {
+        SettingsDialog(
+            selectedThemeMode = themeMode,
+            onSelectThemeMode = themeViewModel::setThemeMode,
+            onDismiss = { isSettingsOpen = false },
         )
     }
 }
