@@ -1,0 +1,99 @@
+package com.dakar.thunder.feature.tasklist.presentation.list
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dakar.thunder.core.ui.ThunderTopAppBar
+import org.koin.androidx.compose.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskListScreen(
+    modifier: Modifier = Modifier,
+    viewModel: TaskListViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Reached the bottom of a genuinely scrollable list (not just "everything fits on screen"),
+    // keyed so the effect only fires on the false->true edge, never repeatedly while parked there.
+    val isAtBottom by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            totalItems > 0 &&
+                layoutInfo.visibleItemsInfo.size < totalItems &&
+                lastVisible >= totalItems - 1
+        }
+    }
+    LaunchedEffect(isAtBottom) {
+        if (isAtBottom) viewModel.refresh()
+    }
+
+    val backgroundError = (uiState as? TaskListUiState.Content)?.error
+    LaunchedEffect(backgroundError) {
+        backgroundError?.let { snackbarHostState.showSnackbar(it) }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = { ThunderTopAppBar() },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        when (val state = uiState) {
+            is TaskListUiState.Loading -> LoadingState(modifier = Modifier.padding(innerPadding))
+            is TaskListUiState.Empty -> EmptyState(modifier = Modifier.padding(innerPadding))
+            is TaskListUiState.Error -> ErrorState(
+                message = state.message,
+                onRetry = viewModel::refresh,
+                modifier = Modifier.padding(innerPadding),
+            )
+            is TaskListUiState.Content -> TaskListContent(
+                state = state,
+                listState = listState,
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskListContent(
+    state: TaskListUiState.Content,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(state = listState, modifier = modifier) {
+        itemsIndexed(state.tasks, key = { _, task -> task.id }) { _, task ->
+            TaskRow(task = task, onDoneChange = {})
+        }
+        if (state.isRefreshing) {
+            item {
+                Box(
+                    modifier = Modifier.padding(16.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+            }
+        }
+    }
+}

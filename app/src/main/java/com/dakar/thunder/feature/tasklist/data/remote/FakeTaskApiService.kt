@@ -1,0 +1,65 @@
+package com.dakar.thunder.feature.tasklist.data.remote
+
+import java.io.IOException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * In-memory stand-in for the real backend (ADR-0004): simulates latency and an occasional
+ * failure, and behaves like a stateful server across calls (seeded with the sample tasks).
+ */
+class FakeTaskApiService(
+    private val failureSource: FailureSource = RandomFailureSource(),
+    private val delayRangeMs: LongRange = 300L..800L,
+) : TaskApiService {
+    private val mutex = Mutex()
+    private val tasks = mutableListOf(
+        TaskDto(
+            id = 1L,
+            title = "Renew domain registration",
+            notes = "Expires end of month",
+            priority = "High",
+            done = false,
+            createdAt = SEED_BASE_TIME,
+        ),
+        TaskDto(
+            id = 2L,
+            title = "Reply to design feedback",
+            notes = "",
+            priority = "Medium",
+            done = false,
+            createdAt = SEED_BASE_TIME + 1_000,
+        ),
+        TaskDto(
+            id = 3L,
+            title = "Book dentist",
+            notes = "",
+            priority = "Low",
+            done = true,
+            createdAt = SEED_BASE_TIME + 2_000,
+        ),
+        TaskDto(
+            id = 4L,
+            title = "Migrate the analytics pipeline to the new warehouse and validate dashboards",
+            notes = "Long one — check layout",
+            priority = "Medium",
+            done = false,
+            createdAt = SEED_BASE_TIME + 3_000,
+        ),
+    )
+
+    override suspend fun getTasks(token: String): List<TaskDto> {
+        simulateNetwork()
+        return mutex.withLock { tasks.toList() }
+    }
+
+    private suspend fun simulateNetwork() {
+        delay(delayRangeMs.random())
+        if (failureSource.shouldFail()) throw IOException("Simulated network failure")
+    }
+
+    private companion object {
+        const val SEED_BASE_TIME = 1_700_000_000_000L
+    }
+}
