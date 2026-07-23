@@ -10,13 +10,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.dakar.thunder.core.domain.model.Priority
-import com.dakar.thunder.ui.theme.LocalIsDarkTheme
-import com.dakar.thunder.ui.theme.PriorityHighDark
-import com.dakar.thunder.ui.theme.PriorityHighLight
-import com.dakar.thunder.ui.theme.PriorityLowDark
-import com.dakar.thunder.ui.theme.PriorityLowLight
-import com.dakar.thunder.ui.theme.PriorityMediumDark
-import com.dakar.thunder.ui.theme.PriorityMediumLight
+import com.dakar.thunder.core.ui.theme.LocalIsDarkTheme
+import com.dakar.thunder.core.ui.theme.PriorityHighDark
+import com.dakar.thunder.core.ui.theme.PriorityHighLight
+import com.dakar.thunder.core.ui.theme.PriorityLowDark
+import com.dakar.thunder.core.ui.theme.PriorityLowLight
+import com.dakar.thunder.core.ui.theme.PriorityMediumDark
+import com.dakar.thunder.core.ui.theme.PriorityMediumLight
 
 @Composable
 fun PriorityIndicator(

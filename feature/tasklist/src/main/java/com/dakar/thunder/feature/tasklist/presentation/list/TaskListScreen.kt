@@ -49,7 +49,7 @@ import com.dakar.thunder.core.theme.ThemeIntent
 import com.dakar.thunder.core.ui.SettingsDialog
 import com.dakar.thunder.core.ui.ThunderTopAppBar
 import com.dakar.thunder.feature.tasklist.presentation.dialog.TaskFormDialog
-import com.dakar.thunder.ui.theme.LocalIsDarkTheme
+import com.dakar.thunder.core.ui.theme.LocalIsDarkTheme
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)

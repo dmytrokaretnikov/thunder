@@ -1,4 +1,4 @@
-package com.dakar.thunder.ui.theme
+package com.dakar.thunder.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
