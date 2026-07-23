@@ -78,4 +78,32 @@ class TaskRepositoryImplTest {
         assertTrue(result.isFailure)
         assertEquals(0, repository.observeTasks().first().size)
     }
+
+    @Test
+    fun `setDone applies the change and reconciles with the server response on success`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+        val taskId = dao.observeTasks().first().first().id
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.setDone(taskId, true)
+
+        assertTrue(result.isSuccess)
+        assertEquals(true, repository.observeTasks().first().first { it.id == taskId }.done)
+    }
+
+    @Test
+    fun `a failed setDone rolls the task back to its prior state`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+        val taskId = dao.observeTasks().first().first { !it.done }.id
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.setDone(taskId, true)
+
+        assertTrue(result.isFailure)
+        assertEquals(false, repository.observeTasks().first().first { it.id == taskId }.done)
+    }
 }

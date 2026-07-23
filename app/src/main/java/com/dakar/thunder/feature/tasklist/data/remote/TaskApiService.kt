@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 
 /**
  * Real endpoint shape (ADR-0004). Bound to [FakeTaskApiService] in Koin until a real backend
@@ -17,5 +18,11 @@ interface TaskApiService {
     suspend fun createTask(
         @Header("Authorization") token: String,
         @Body request: CreateTaskRequest,
+    ): TaskDto
+
+    @PUT("task")
+    suspend fun updateTask(
+        @Header("Authorization") token: String,
+        @Body request: TaskDto,
     ): TaskDto
 }

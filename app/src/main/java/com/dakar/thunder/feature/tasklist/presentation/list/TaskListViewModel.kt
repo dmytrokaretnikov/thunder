@@ -33,6 +33,9 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
     val addTaskState: StateFlow<AddTaskUiState> = _addTaskState.asStateFlow()
     private var createJob: Job? = null
 
+    private val _actionError = MutableStateFlow<String?>(null)
+    val actionError: StateFlow<String?> = _actionError.asStateFlow()
+
     init {
         refresh()
     }
@@ -75,6 +78,15 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
                         isSaving = false,
                         error = throwable.message ?: "Couldn't save task",
                     )
+                }
+        }
+    }
+
+    fun setTaskDone(taskId: Long, done: Boolean) {
+        viewModelScope.launch {
+            repository.setDone(taskId, done)
+                .onFailure { throwable ->
+                    _actionError.value = throwable.message ?: "Couldn't update task"
                 }
         }
     }

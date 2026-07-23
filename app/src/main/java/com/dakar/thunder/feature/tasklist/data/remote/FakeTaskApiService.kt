@@ -71,6 +71,15 @@ class FakeTaskApiService(
         }
     }
 
+    override suspend fun updateTask(token: String, request: TaskDto): TaskDto {
+        simulateNetwork()
+        return mutex.withLock {
+            val index = tasks.indexOfFirst { it.id == request.id }
+            if (index >= 0) tasks[index] = request else tasks.add(request)
+            request
+        }
+    }
+
     private suspend fun simulateNetwork() {
         delay(delayRangeMs.random())
         if (failureSource.shouldFail()) throw IOException("Simulated network failure")

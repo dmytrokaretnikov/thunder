@@ -11,6 +11,8 @@ class FakeTaskDao : TaskDao {
     override fun observeTasks(): Flow<List<TaskEntity>> =
         state.map { entities -> entities.sortedBy(TaskEntity::createdAt) }
 
+    override suspend fun getById(id: Long): TaskEntity? = state.value.find { it.id == id }
+
     override suspend fun insertAll(tasks: List<TaskEntity>) {
         val byId = state.value.associateBy(TaskEntity::id).toMutableMap()
         tasks.forEach { byId[it.id] = it }

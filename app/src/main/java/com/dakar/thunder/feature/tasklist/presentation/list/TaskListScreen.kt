@@ -61,6 +61,11 @@ fun TaskListScreen(
         backgroundError?.let { snackbarHostState.showSnackbar(it) }
     }
 
+    val actionError by viewModel.actionError.collectAsStateWithLifecycle()
+    LaunchedEffect(actionError) {
+        actionError?.let { snackbarHostState.showSnackbar(it) }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = { ThunderTopAppBar() },
@@ -82,6 +87,7 @@ fun TaskListScreen(
             is TaskListUiState.Content -> TaskListContent(
                 state = state,
                 listState = listState,
+                onDoneChange = viewModel::setTaskDone,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -105,11 +111,12 @@ fun TaskListScreen(
 private fun TaskListContent(
     state: TaskListUiState.Content,
     listState: LazyListState,
+    onDoneChange: (taskId: Long, done: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(state = listState, modifier = modifier) {
         itemsIndexed(state.tasks, key = { _, task -> task.id }) { _, task ->
-            TaskRow(task = task, onDoneChange = {})
+            TaskRow(task = task, onDoneChange = { done -> onDoneChange(task.id, done) })
         }
         if (state.isRefreshing) {
             item {

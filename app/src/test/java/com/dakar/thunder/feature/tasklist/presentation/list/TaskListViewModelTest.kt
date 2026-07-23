@@ -108,4 +108,28 @@ class TaskListViewModelTest {
         gate.complete(Unit)
         assertEquals(AddTaskUiState(isOpen = false), viewModel.addTaskState.value)
     }
+
+    @Test
+    fun `toggling a task's done state delegates to the repository`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+        val viewModel = TaskListViewModel(repository)
+
+        viewModel.setTaskDone(sampleTask.id, true)
+
+        assertEquals(1, repository.setDoneCallCount)
+        assertEquals(null, viewModel.actionError.value)
+    }
+
+    @Test
+    fun `a failed toggle surfaces the error without touching list content`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask)).apply {
+            nextSetDoneResult = Result.failure(RuntimeException("couldn't update"))
+        }
+        val viewModel = TaskListViewModel(repository)
+
+        viewModel.setTaskDone(sampleTask.id, true)
+
+        assertEquals("couldn't update", viewModel.actionError.value)
+        assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+    }
 }

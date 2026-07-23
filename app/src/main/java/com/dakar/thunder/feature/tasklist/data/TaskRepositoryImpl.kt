@@ -5,6 +5,7 @@ import com.dakar.thunder.feature.tasklist.data.local.TaskDao
 import com.dakar.thunder.feature.tasklist.data.local.toDomain
 import com.dakar.thunder.feature.tasklist.data.remote.CreateTaskRequest
 import com.dakar.thunder.feature.tasklist.data.remote.TaskApiService
+import com.dakar.thunder.feature.tasklist.data.remote.toDto
 import com.dakar.thunder.feature.tasklist.data.remote.toEntity
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
@@ -32,5 +33,19 @@ class TaskRepositoryImpl(
         val request = CreateTaskRequest(title = title, notes = notes, priority = priority.wireValue, done = false)
         val created = api.createTask(token, request)
         dao.insertAll(listOf(created.toEntity()))
+    }
+
+    override suspend fun setDone(taskId: Long, done: Boolean): Result<Unit> {
+        val original = dao.getById(taskId) ?: return Result.failure(IllegalStateException("Task $taskId not found"))
+        if (original.done == done) return Result.success(Unit)
+
+        dao.insertAll(listOf(original.copy(done = done)))
+        return runCatching {
+            val token = tokenRepository.getToken()
+            val updated = api.updateTask(token, original.copy(done = done).toDto())
+            dao.insertAll(listOf(updated.toEntity()))
+        }.onFailure {
+            dao.insertAll(listOf(original))
+        }
     }
 }

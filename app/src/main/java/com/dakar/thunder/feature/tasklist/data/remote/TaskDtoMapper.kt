@@ -10,3 +10,12 @@ fun TaskDto.toEntity(): TaskEntity = TaskEntity(
     done = done,
     createdAt = createdAt,
 )
+
+fun TaskEntity.toDto(): TaskDto = TaskDto(
+    id = id,
+    title = title,
+    notes = notes,
+    priority = priority,
+    done = done,
+    createdAt = createdAt,
+)

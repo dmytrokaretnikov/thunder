@@ -11,4 +11,7 @@ interface TaskRepository {
 
     /** Blocking create (ADR-0002): no local row exists until the server confirms it. */
     suspend fun create(title: String, notes: String, priority: Priority): Result<Unit>
+
+    /** Optimistic update (ADR-0002): applied to Room immediately, rolled back if the PUT fails. */
+    suspend fun setDone(taskId: Long, done: Boolean): Result<Unit>
 }
