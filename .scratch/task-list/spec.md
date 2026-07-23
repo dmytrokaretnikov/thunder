@@ -1,6 +1,6 @@
 # Task List App — Spec
 
-Clean-architecture, single-`:app`-module, package-based Android app. Koin for DI, Retrofit for the (currently stubbed) network layer, Room as the single source of truth, Compose + ViewModel for presentation, Material 3.
+Clean-architecture, multi-module (`:app` / `:core` / `:feature:tasklist`), package-based Android app. Koin for DI, Retrofit for the (currently stubbed) network layer, Room as the single source of truth, Compose + ViewModel for presentation, Material 3.
 
 See [`CONTEXT.md`](../../CONTEXT.md) for domain vocabulary and `docs/adr/0001`–`0005` for the architectural decisions this spec assumes.
 

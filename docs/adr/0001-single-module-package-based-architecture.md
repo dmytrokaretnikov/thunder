@@ -1,3 +1,9 @@
-# Single-module, package-based clean architecture
+# Multi-module, package-based clean architecture
 
-Thunder has exactly one feature (the task list) today. "Clean architecture, feature-based modules" is implemented as package structure within a single `:app` Gradle module (`com.dakar.thunder.feature.tasklist.*`, `.core.data`, `.core.network`, etc.), not as separate Gradle subprojects. Real module boundaries pay off when independent build/test cycles are needed across multiple features; for one feature, splitting now would be pure ceremony. Revisit if/when a second feature is added.
+Thunder is structured as three Gradle modules:
+
+- **`:app`** — thin shell containing only `MainActivity` and `ThunderApplication` (Koin initialisation).
+- **`:core`** — shared infrastructure: theme, DataStore token/preferences, shared UI components (top app bar, settings dialog).
+- **`:feature:tasklist`** — everything for the task list feature: Room database, Retrofit network layer, repository, domain model, and Compose presentation.
+
+Package structure within each module mirrors the clean-architecture layers (`data`, `domain`, `presentation`). This split was introduced in tickets 24-26 once the codebase grew large enough that a logical boundary between shared infrastructure and feature code became worthwhile. If a second feature is added, it gets its own `:feature:<name>` module following the same pattern.

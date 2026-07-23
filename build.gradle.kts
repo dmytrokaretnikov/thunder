@@ -6,4 +6,64 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.ktlint)
+    jacoco
+}
+
+jacoco {
+    toolVersion = "0.8.14"
+}
+
+val fileFilter =
+    listOf(
+        "**/R.class",
+        "**/R\$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*Test*.*",
+        "android/**/*.*",
+        "**/*_Impl.*",
+        "**/di/**",
+        "**/*\$serializer.*",
+    )
+
+val modules =
+    listOf(
+        project(":app"),
+        project(":core"),
+        project(":feature:tasklist"),
+    )
+
+tasks.register<JacocoReport>("jacocoAggregateReport") {
+    dependsOn(modules.map { "${it.path}:testDebugUnitTest" })
+    group = "verification"
+    description = "Aggregates JaCoCo unit test coverage from all modules."
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/html"))
+    }
+
+    sourceDirectories.setFrom(
+        files(modules.map { "${it.projectDir}/src/main/java" }),
+    )
+
+    classDirectories.setFrom(
+        files(
+            modules.map { mod ->
+                fileTree(mod.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+                    exclude(fileFilter)
+                }
+            },
+        ),
+    )
+
+    executionData.setFrom(
+        fileTree(rootDir) {
+            include(
+                "**/build/jacoco/testDebugUnitTest.exec",
+                "**/build/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
+            )
+        },
+    )
 }

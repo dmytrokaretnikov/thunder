@@ -5,4 +5,5 @@ test:
 	./gradlew test
 
 coverage:
-	./gradlew jacocoTestReport
+	./gradlew jacocoAggregateReport
+	open build/reports/jacoco/html/index.html
