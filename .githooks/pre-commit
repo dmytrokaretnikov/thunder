@@ -1,5 +1,16 @@
 #!/bin/sh
-# Runs ktlint + unit tests before allowing a commit.
+# Auto-formats with ktlint, re-stages any reformatted files, then runs unit tests.
 # Enable once with: git config core.hooksPath .githooks
 
-./gradlew ktlintCheck test
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+STAGED=$(git diff --cached --name-only)
+
+./gradlew ktlintFormat || exit 1
+
+# Re-stage originally-staged files in case ktlint reformatted them
+if [ -n "$STAGED" ]; then
+    echo "$STAGED" | xargs git add
+fi
+
+./gradlew test || exit 1

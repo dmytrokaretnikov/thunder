@@ -1,9 +1,7 @@
 package com.dakar.thunder.feature.tasklist.presentation.dialog
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -13,6 +11,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
@@ -143,24 +141,27 @@ private fun DueDateField(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = dueDate?.format(DUE_DATE_DISPLAY_FORMAT) ?: "No due date",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        if (dueDate != null) {
-            IconButton(onClick = onClear, enabled = enabled) {
-                Icon(Icons.Default.Close, contentDescription = "Clear due date")
-            }
-        }
-    }
+    FilterChip(
+        selected = dueDate != null,
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(dueDate?.format(DUE_DATE_DISPLAY_FORMAT) ?: "Due date") },
+        trailingIcon =
+            if (dueDate != null) {
+                {
+                    IconButton(onClick = onClear, enabled = enabled, modifier = Modifier.size(18.dp)) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Clear due date",
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        modifier = modifier,
+    )
 }
 
 private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

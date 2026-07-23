@@ -12,7 +12,7 @@
 - [x] `.githooks/` setup documented (README or CLAUDE.md note): `git config core.hooksPath .githooks`
 - [x] `./gradlew ktlintCheck` and `./gradlew test` both pass on the reformatted baseline
 
-## Comments
+## Commaments
 
 The first pass applied the ktlint plugin to `:app` but left it `apply false` at root, so root-level
 `build.gradle.kts`/`settings.gradle.kts` were never actually linted/formatted (caught in code

@@ -4,10 +4,11 @@
 - Build: `./gradlew assembleDebug`
 - Unit tests: `./gradlew test`
 - Instrumented tests: `./gradlew connectedAndroidTest` (needs a device/emulator — the `android` MCP gives ADB access for this)
-- Lint: `./gradlew ktlintCheck` / `./gradlew ktlintFormat`
+- Lint: `./gradlew ktlintCheck` / `./gradlew ktlintFormat` (or `make ktlint`)
+- Coverage: `./gradlew jacocoTestReport` (or `make coverage`)
 
 ## One-time setup
-Run `git config core.hooksPath .githooks` — enables the pre-commit hook that runs ktlint + unit tests.
+Run `git config core.hooksPath .githooks` — enables the pre-commit hook that auto-formats with ktlint and runs unit tests before each commit.
 
 ## SDK versions
 Defined in `app/build.gradle.kts` (minSdk, targetSdk, compileSdk) — that file is the source of truth, don't hardcode these numbers elsewhere.

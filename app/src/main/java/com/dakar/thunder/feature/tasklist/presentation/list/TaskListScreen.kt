@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,10 +29,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,22 +68,6 @@ fun TaskListScreen(
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    // Reached the bottom of a genuinely scrollable list (not just "everything fits on screen"),
-    // keyed so the effect only fires on the false->true edge, never repeatedly while parked there.
-    val isAtBottom by remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val totalItems = layoutInfo.totalItemsCount
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            totalItems > 0 &&
-                layoutInfo.visibleItemsInfo.size < totalItems &&
-                lastVisible >= totalItems - 1
-        }
-    }
-    LaunchedEffect(isAtBottom) {
-        if (isAtBottom) viewModel.refresh()
-    }
 
     val backgroundError = (uiState as? TaskListUiState.Content)?.error
     LaunchedEffect(backgroundError) {
@@ -158,15 +141,20 @@ fun TaskListScreen(
                 )
             is TaskListUiState.Content -> {
                 val pendingDeleteIds by viewModel.pendingDeleteIds.collectAsStateWithLifecycle()
-                TaskListContent(
-                    state = state,
-                    listState = listState,
-                    pendingDeleteIds = pendingDeleteIds,
-                    onDoneChange = viewModel::setTaskDone,
-                    onTaskClick = viewModel::openEditTaskDialog,
-                    onSwipeToDelete = viewModel::requestDelete,
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = viewModel::refresh,
                     modifier = Modifier.padding(innerPadding),
-                )
+                ) {
+                    TaskListContent(
+                        state = state,
+                        listState = listState,
+                        pendingDeleteIds = pendingDeleteIds,
+                        onDoneChange = viewModel::setTaskDone,
+                        onTaskClick = viewModel::openEditTaskDialog,
+                        onSwipeToDelete = viewModel::requestDelete,
+                    )
+                }
             }
         }
     }
@@ -234,15 +222,6 @@ private fun TaskListContent(
                 )
                 if (index != state.tasks.lastIndex) {
                     HorizontalDivider()
-                }
-            }
-        }
-        if (state.isRefreshing) {
-            item {
-                Box(
-                    modifier = Modifier.padding(16.dp),
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
             }
         }
