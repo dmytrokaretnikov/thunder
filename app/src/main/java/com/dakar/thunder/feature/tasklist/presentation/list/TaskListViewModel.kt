@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private const val SEARCH_DEBOUNCE_MS = 300L
 
@@ -137,13 +138,14 @@ class TaskListViewModel(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate? = null,
     ) {
         if (createJob?.isActive == true) return
         createJob =
             viewModelScope.launch {
                 _addTaskState.value = _addTaskState.value.copy(isSaving = true, error = null)
                 repository
-                    .create(title, notes, priority)
+                    .create(title, notes, priority, dueDate)
                     .onSuccess {
                         _addTaskState.value = AddTaskUiState(isOpen = false)
                     }.onFailure { throwable ->
@@ -182,6 +184,7 @@ class TaskListViewModel(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate? = null,
     ) {
         val taskId = _editTaskState.value.task?.id ?: return
         if (editJob?.isActive == true) return
@@ -189,7 +192,7 @@ class TaskListViewModel(
             viewModelScope.launch {
                 _editTaskState.value = _editTaskState.value.copy(isSaving = true, error = null)
                 repository
-                    .update(taskId, title, notes, priority)
+                    .update(taskId, title, notes, priority, dueDate)
                     .onSuccess {
                         _editTaskState.value = EditTaskUiState()
                     }.onFailure { throwable ->

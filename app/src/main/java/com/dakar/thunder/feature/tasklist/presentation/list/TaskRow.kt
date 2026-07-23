@@ -16,7 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
+import java.time.LocalDate
 
 @Composable
 fun TaskRow(
@@ -50,6 +52,18 @@ fun TaskRow(
                     text = task.notes,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val dueDate = task.dueDate
+            if (dueDate != null) {
+                val today = LocalDate.now()
+                val isOverdue = !task.done && dueDate.isBefore(today)
+                Text(
+                    text = formatRelativeDueDate(dueDate, today),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isOverdue) Priority.HIGH.color() else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

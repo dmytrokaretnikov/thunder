@@ -180,6 +180,7 @@ fun TaskListScreen(
             initialTitle = editingTask.title,
             initialNotes = editingTask.notes,
             initialPriority = editingTask.priority,
+            initialDueDate = editingTask.dueDate,
             isSaving = editTaskState.isSaving,
             errorMessage = editTaskState.error,
             onDismiss = viewModel::dismissEditTaskDialog,

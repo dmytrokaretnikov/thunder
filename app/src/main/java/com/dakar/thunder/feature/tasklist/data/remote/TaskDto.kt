@@ -10,4 +10,6 @@ data class TaskDto(
     val priority: String,
     val done: Boolean,
     val createdAt: Long,
+    /** Epoch day, not epoch millis — see [com.dakar.thunder.feature.tasklist.data.local.TaskEntity.dueDate]. */
+    val dueDate: Long? = null,
 )

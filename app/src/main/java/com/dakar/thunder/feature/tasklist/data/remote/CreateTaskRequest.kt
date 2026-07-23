@@ -8,4 +8,5 @@ data class CreateTaskRequest(
     val notes: String,
     val priority: String,
     val done: Boolean,
+    val dueDate: Long? = null,
 )

@@ -12,6 +12,7 @@ import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 class TaskRepositoryImpl(
     private val api: TaskApiService,
@@ -31,10 +32,18 @@ class TaskRepositoryImpl(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate?,
     ): Result<Unit> =
         runCatching {
             val token = tokenRepository.getToken()
-            val request = CreateTaskRequest(title = title, notes = notes, priority = priority.wireValue, done = false)
+            val request =
+                CreateTaskRequest(
+                    title = title,
+                    notes = notes,
+                    priority = priority.wireValue,
+                    done = false,
+                    dueDate = dueDate?.toEpochDay(),
+                )
             val created = api.createTask(token, request)
             dao.insertAll(listOf(created.toEntity()))
         }
@@ -61,11 +70,15 @@ class TaskRepositoryImpl(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate?,
     ): Result<Unit> =
         runCatching {
             val original = dao.getById(taskId) ?: error("Task $taskId not found")
             val token = tokenRepository.getToken()
-            val request = original.copy(title = title, notes = notes, priority = priority.wireValue).toDto()
+            val request =
+                original
+                    .copy(title = title, notes = notes, priority = priority.wireValue, dueDate = dueDate?.toEpochDay())
+                    .toDto()
             val updated = api.updateTask(token, request)
             dao.insertAll(listOf(updated.toEntity()))
         }

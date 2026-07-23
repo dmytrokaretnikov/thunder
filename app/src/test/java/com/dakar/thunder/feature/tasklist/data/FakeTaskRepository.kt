@@ -6,6 +6,7 @@ import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDate
 
 /** Test double: refresh()/create() outcomes and what they populate into the observed tasks are both controllable. */
 class FakeTaskRepository(
@@ -48,12 +49,13 @@ class FakeTaskRepository(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate?,
     ): Result<Unit> {
         createCallCount++
         createGate?.await()
         val result = nextCreateResult
         if (result.isSuccess) {
-            tasks.value = tasks.value + Task(nextId++, title, notes, priority, done = false, createdAt = 0)
+            tasks.value = tasks.value + Task(nextId++, title, notes, priority, done = false, createdAt = 0, dueDate = dueDate)
         }
         return result
     }
@@ -75,6 +77,7 @@ class FakeTaskRepository(
         title: String,
         notes: String,
         priority: Priority,
+        dueDate: LocalDate?,
     ): Result<Unit> {
         updateCallCount++
         updateGate?.await()
@@ -82,7 +85,7 @@ class FakeTaskRepository(
         if (result.isSuccess) {
             tasks.value =
                 tasks.value.map {
-                    if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority) else it
+                    if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority, dueDate = dueDate) else it
                 }
         }
         return result

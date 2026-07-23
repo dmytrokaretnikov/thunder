@@ -11,4 +11,6 @@ data class TaskEntity(
     val priority: String,
     val done: Boolean,
     val createdAt: Long,
+    /** Epoch day ([java.time.LocalDate.toEpochDay]), not epoch millis — this column is a calendar date, no time-of-day. */
+    val dueDate: Long? = null,
 )

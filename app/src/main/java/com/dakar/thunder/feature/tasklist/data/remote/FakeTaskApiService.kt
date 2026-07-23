@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.time.LocalDate
 
 /**
  * In-memory stand-in for the real backend (ADR-0004): simulates latency and an occasional
@@ -23,6 +24,7 @@ class FakeTaskApiService(
                 priority = "High",
                 done = false,
                 createdAt = SEED_BASE_TIME,
+                dueDate = LocalDate.now().minusDays(2).toEpochDay(),
             ),
             TaskDto(
                 id = 2L,
@@ -31,6 +33,7 @@ class FakeTaskApiService(
                 priority = "Medium",
                 done = false,
                 createdAt = SEED_BASE_TIME + 1_000,
+                dueDate = LocalDate.now().plusDays(3).toEpochDay(),
             ),
             TaskDto(
                 id = 3L,
@@ -70,6 +73,7 @@ class FakeTaskApiService(
                     priority = request.priority,
                     done = request.done,
                     createdAt = System.currentTimeMillis(),
+                    dueDate = request.dueDate,
                 )
             tasks.add(created)
             created

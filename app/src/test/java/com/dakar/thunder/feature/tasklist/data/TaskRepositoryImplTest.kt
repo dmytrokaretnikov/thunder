@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.LocalDate
 
 class TaskRepositoryImplTest {
     @get:Rule
@@ -68,6 +69,47 @@ class TaskRepositoryImplTest {
             assertEquals(1, tasks.size)
             assertEquals("New task", tasks.first().title)
             assertEquals(Priority.HIGH, tasks.first().priority)
+        }
+
+    @Test
+    fun `create persists the given due date`() =
+        runTest {
+            val dao = FakeTaskDao()
+            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
+            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val dueDate = LocalDate.of(2026, 8, 1)
+
+            val result = repository.create(title = "New task", notes = "", priority = Priority.HIGH, dueDate = dueDate)
+
+            assertTrue(result.isSuccess)
+            assertEquals(
+                dueDate,
+                repository
+                    .observeTasks()
+                    .first()
+                    .first()
+                    .dueDate,
+            )
+        }
+
+    @Test
+    fun `create with no due date leaves it null`() =
+        runTest {
+            val dao = FakeTaskDao()
+            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
+            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+
+            val result = repository.create(title = "New task", notes = "", priority = Priority.HIGH)
+
+            assertTrue(result.isSuccess)
+            assertEquals(
+                null,
+                repository
+                    .observeTasks()
+                    .first()
+                    .first()
+                    .dueDate,
+            )
         }
 
     @Test
@@ -158,6 +200,34 @@ class TaskRepositoryImplTest {
             assertEquals("Edited title", updated.title)
             assertEquals("Edited notes", updated.notes)
             assertEquals(Priority.LOW, updated.priority)
+        }
+
+    @Test
+    fun `update writes the given due date`() =
+        runTest {
+            val dao = FakeTaskDao()
+            val tokenRepository = newTokenRepository()
+            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            val taskId =
+                dao
+                    .observeTasks()
+                    .first()
+                    .first()
+                    .id
+            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val dueDate = LocalDate.of(2026, 9, 15)
+
+            val result = repository.update(taskId, title = "Edited title", notes = "", priority = Priority.LOW, dueDate = dueDate)
+
+            assertTrue(result.isSuccess)
+            assertEquals(
+                dueDate,
+                repository
+                    .observeTasks()
+                    .first()
+                    .first { it.id == taskId }
+                    .dueDate,
+            )
         }
 
     @Test

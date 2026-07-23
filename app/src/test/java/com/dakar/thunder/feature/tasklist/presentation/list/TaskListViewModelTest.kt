@@ -16,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskListViewModelTest {
@@ -354,5 +355,31 @@ class TaskListViewModelTest {
                 TaskListUiState.Content(persistentListOf(high, sampleTask), isRefreshing = false, error = null),
                 viewModel.uiState.value,
             )
+        }
+
+    @Test
+    fun `creating a task with a due date passes it through to the repository`() =
+        runTest {
+            val repository = FakeTaskRepository()
+            val viewModel = TaskListViewModel(repository)
+            viewModel.openAddTaskDialog()
+            val dueDate = LocalDate.of(2026, 8, 1)
+
+            viewModel.createTask("New task", "", Priority.LOW, dueDate)
+
+            assertEquals(dueDate, (viewModel.uiState.value as TaskListUiState.Content).tasks.first().dueDate)
+        }
+
+    @Test
+    fun `editing a task's due date passes it through to the repository`() =
+        runTest {
+            val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+            val viewModel = TaskListViewModel(repository)
+            viewModel.openEditTaskDialog(sampleTask)
+            val dueDate = LocalDate.of(2026, 9, 15)
+
+            viewModel.updateTask("Edited title", "notes", Priority.HIGH, dueDate)
+
+            assertEquals(dueDate, (viewModel.uiState.value as TaskListUiState.Content).tasks.first().dueDate)
         }
 }

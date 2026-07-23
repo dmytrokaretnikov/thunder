@@ -10,6 +10,7 @@ fun TaskDto.toEntity(): TaskEntity =
         priority = priority,
         done = done,
         createdAt = createdAt,
+        dueDate = dueDate,
     )
 
 fun TaskEntity.toDto(): TaskDto =
@@ -20,4 +21,5 @@ fun TaskEntity.toDto(): TaskDto =
         priority = priority,
         done = done,
         createdAt = createdAt,
+        dueDate = dueDate,
     )
