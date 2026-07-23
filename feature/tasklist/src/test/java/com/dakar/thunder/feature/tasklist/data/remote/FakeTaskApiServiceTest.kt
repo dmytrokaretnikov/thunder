@@ -11,7 +11,7 @@ class FakeTaskApiServiceTest {
     @Test
     fun `returns the seeded tasks when the failure source allows it`() =
         runTest {
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
+            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L, getTasksDelayMs = 0L)
 
             val tasks = api.getTasks(token = "token")
 
@@ -22,7 +22,7 @@ class FakeTaskApiServiceTest {
     @Test
     fun `throws when the failure source forces a failure`() =
         runTest {
-            val api = FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L)
+            val api = FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L, getTasksDelayMs = 0L)
 
             try {
                 api.getTasks(token = "token")
@@ -33,12 +33,12 @@ class FakeTaskApiServiceTest {
         }
 
     @Test
-    fun `delays by the configured amount before responding`() =
+    fun `getTasks delays by getTasksDelayMs before responding`() =
         runTest {
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 500L..500L)
+            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L, getTasksDelayMs = 2_000L)
 
             api.getTasks(token = "token")
 
-            assertEquals(500L, currentTime)
+            assertEquals(2_000L, currentTime)
         }
 }

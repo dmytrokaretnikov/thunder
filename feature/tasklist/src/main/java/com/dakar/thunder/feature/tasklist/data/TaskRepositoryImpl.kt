@@ -23,6 +23,9 @@ class TaskRepositoryImpl(
 
     override suspend fun refresh(): Result<Unit> =
         runCatching {
+            // If the database already has tasks, use them as-is — the seeded server tasks are
+            // only fetched on a cold start (empty database) to populate the initial data.
+            if (dao.count() > 0) return@runCatching
             val token = tokenRepository.getToken()
             val dtos = api.getTasks(token)
             dao.replaceAll(dtos.map { it.toEntity() })

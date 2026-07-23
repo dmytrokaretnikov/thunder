@@ -9,10 +9,14 @@ import java.time.LocalDate
 /**
  * In-memory stand-in for the real backend (ADR-0004): simulates latency and an occasional
  * failure, and behaves like a stateful server across calls (seeded with the sample tasks).
+ *
+ * [getTasksDelayMs] is kept separate from [delayRangeMs] so that the initial load always shows
+ * a visible loading state (default 2 s) while create/update/delete feel snappy.
  */
 class FakeTaskApiService(
     private val failureSource: FailureSource = RandomFailureSource(),
     private val delayRangeMs: LongRange = 300L..800L,
+    private val getTasksDelayMs: Long = 2_000L,
 ) : TaskApiService {
     private val mutex = Mutex()
     private val tasks =
@@ -55,7 +59,8 @@ class FakeTaskApiService(
     private var nextId = 5L
 
     override suspend fun getTasks(token: String): List<TaskDto> {
-        simulateNetwork()
+        delay(getTasksDelayMs)
+        if (failureSource.shouldFail()) throw IOException("Simulated network failure")
         return mutex.withLock { tasks.toList() }
     }
 

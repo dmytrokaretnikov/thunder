@@ -27,4 +27,6 @@ class FakeTaskDao : TaskDao {
     override suspend fun deleteById(id: Long) {
         state.value = state.value.filterNot { it.id == id }
     }
+
+    override suspend fun count(): Int = state.value.size
 }

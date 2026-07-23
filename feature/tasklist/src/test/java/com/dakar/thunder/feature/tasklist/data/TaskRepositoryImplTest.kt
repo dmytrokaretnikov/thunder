@@ -24,12 +24,17 @@ class TaskRepositoryImplTest {
             PreferenceDataStoreFactory.create(produceFile = { File(tempFolder.root, "test.preferences_pb") }),
         )
 
+    /** Instant, never-failing API stub; used as the seed step in multi-step tests. */
+    private fun instantApi(failureSource: () -> Boolean = { false }) =
+        FakeTaskApiService(failureSource = failureSource, delayRangeMs = 0L..0L, getTasksDelayMs = 0L)
+
+    // ── refresh ───────────────────────────────────────────────────────────────
+
     @Test
-    fun `refresh reconciles the full server response into the dao`() =
+    fun `refresh fetches seed data from the server when the database is empty`() =
         runTest {
             val dao = FakeTaskDao()
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val repository = TaskRepositoryImpl(instantApi(), dao, newTokenRepository())
 
             val result = repository.refresh()
 
@@ -40,27 +45,40 @@ class TaskRepositoryImplTest {
         }
 
     @Test
-    fun `a failed refresh leaves previously reconciled data untouched`() =
+    fun `a failing first refresh with empty database returns failure`() =
         runTest {
             val dao = FakeTaskDao()
-            val tokenRepository = newTokenRepository()
-            val successApi = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
-            TaskRepositoryImpl(successApi, dao, tokenRepository).refresh()
+            val repository = TaskRepositoryImpl(instantApi { true }, dao, newTokenRepository())
 
-            val failingApi = FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(failingApi, dao, tokenRepository)
             val result = repository.refresh()
 
             assertTrue(result.isFailure)
-            assertEquals(4, repository.observeTasks().first().size)
+            assertEquals(0, repository.observeTasks().first().size)
         }
+
+    @Test
+    fun `refresh is a no-op when the database already has tasks`() =
+        runTest {
+            val dao = FakeTaskDao()
+            val tokenRepository = newTokenRepository()
+            // Seed via a successful first refresh
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
+            assertEquals(4, dao.observeTasks().first().size)
+
+            // Second refresh — even with a broken API — leaves data untouched and succeeds
+            val result = TaskRepositoryImpl(instantApi { true }, dao, tokenRepository).refresh()
+
+            assertTrue(result.isSuccess)
+            assertEquals(4, dao.observeTasks().first().size)
+        }
+
+    // ── create ────────────────────────────────────────────────────────────────
 
     @Test
     fun `create inserts the server-confirmed task into the dao`() =
         runTest {
             val dao = FakeTaskDao()
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val repository = TaskRepositoryImpl(instantApi(), dao, newTokenRepository())
 
             val result = repository.create(title = "New task", notes = "Some notes", priority = Priority.HIGH)
 
@@ -75,8 +93,7 @@ class TaskRepositoryImplTest {
     fun `create persists the given due date`() =
         runTest {
             val dao = FakeTaskDao()
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val repository = TaskRepositoryImpl(instantApi(), dao, newTokenRepository())
             val dueDate = LocalDate.of(2026, 8, 1)
 
             val result = repository.create(title = "New task", notes = "", priority = Priority.HIGH, dueDate = dueDate)
@@ -96,8 +113,7 @@ class TaskRepositoryImplTest {
     fun `create with no due date leaves it null`() =
         runTest {
             val dao = FakeTaskDao()
-            val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val repository = TaskRepositoryImpl(instantApi(), dao, newTokenRepository())
 
             val result = repository.create(title = "New task", notes = "", priority = Priority.HIGH)
 
@@ -116,8 +132,7 @@ class TaskRepositoryImplTest {
     fun `a failed create leaves the dao untouched`() =
         runTest {
             val dao = FakeTaskDao()
-            val api = FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L)
-            val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+            val repository = TaskRepositoryImpl(instantApi { true }, dao, newTokenRepository())
 
             val result = repository.create(title = "New task", notes = "", priority = Priority.LOW)
 
@@ -125,19 +140,21 @@ class TaskRepositoryImplTest {
             assertEquals(0, repository.observeTasks().first().size)
         }
 
+    // ── setDone ───────────────────────────────────────────────────────────────
+
     @Test
     fun `setDone applies the change and reconciles with the server response on success`() =
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first()
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi(), dao, tokenRepository)
 
             val result = repository.setDone(taskId, true)
 
@@ -157,14 +174,14 @@ class TaskRepositoryImplTest {
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first { !it.done }
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi { true }, dao, tokenRepository)
 
             val result = repository.setDone(taskId, true)
 
@@ -179,19 +196,21 @@ class TaskRepositoryImplTest {
             )
         }
 
+    // ── update ────────────────────────────────────────────────────────────────
+
     @Test
     fun `update writes the edited fields once the server confirms them`() =
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first()
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi(), dao, tokenRepository)
 
             val result = repository.update(taskId, title = "Edited title", notes = "Edited notes", priority = Priority.LOW)
 
@@ -207,14 +226,14 @@ class TaskRepositoryImplTest {
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first()
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi(), dao, tokenRepository)
             val dueDate = LocalDate.of(2026, 9, 15)
 
             val result = repository.update(taskId, title = "Edited title", notes = "", priority = Priority.LOW, dueDate = dueDate)
@@ -235,11 +254,10 @@ class TaskRepositoryImplTest {
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            val seedRepository =
-                TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val seedRepository = TaskRepositoryImpl(instantApi(), dao, tokenRepository)
             seedRepository.refresh()
             val original = seedRepository.observeTasks().first().first()
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi { true }, dao, tokenRepository)
 
             val result = repository.update(original.id, title = "Edited title", notes = "Edited notes", priority = Priority.LOW)
 
@@ -250,19 +268,21 @@ class TaskRepositoryImplTest {
             assertEquals(original.priority, unchanged.priority)
         }
 
+    // ── delete ────────────────────────────────────────────────────────────────
+
     @Test
     fun `delete removes the task once the server confirms it`() =
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first()
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi(), dao, tokenRepository)
 
             val result = repository.delete(taskId)
 
@@ -276,14 +296,14 @@ class TaskRepositoryImplTest {
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
-            TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+            TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             val taskId =
                 dao
                     .observeTasks()
                     .first()
                     .first()
                     .id
-            val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+            val repository = TaskRepositoryImpl(instantApi { true }, dao, tokenRepository)
 
             val result = repository.delete(taskId)
 

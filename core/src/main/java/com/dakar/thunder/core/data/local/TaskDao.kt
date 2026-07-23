@@ -21,6 +21,9 @@ interface TaskDao {
     @Query("DELETE FROM tasks")
     suspend fun clearAll()
 
+    @Query("SELECT COUNT(*) FROM tasks")
+    suspend fun count(): Int
+
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteById(id: Long)
 
