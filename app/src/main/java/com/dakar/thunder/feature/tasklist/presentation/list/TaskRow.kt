@@ -1,5 +1,6 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,9 @@ fun TaskRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                // Opaque, so the row fully occludes SwipeToDismissBox's red background layer
+                // underneath while at rest — it should only show through while actively swiping.
+                .background(MaterialTheme.colorScheme.surface)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
