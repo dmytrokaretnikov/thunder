@@ -16,6 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -129,6 +132,29 @@ fun TaskFormDialog(
             },
         ) {
             DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PrioritySelector(
+    selected: Priority,
+    onSelect: (Priority) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val options = Priority.entries
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, priority ->
+            SegmentedButton(
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                selected = selected == priority,
+                onClick = { onSelect(priority) },
+                enabled = enabled,
+            ) {
+                Text(priority.wireValue)
+            }
         }
     }
 }

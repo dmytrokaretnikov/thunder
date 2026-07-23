@@ -11,8 +11,8 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dakar.thunder.core.theme.AppThemeViewModel
 import com.dakar.thunder.core.theme.ThemeMode
-import com.dakar.thunder.navigation.ThunderNavHost
 import com.dakar.thunder.core.ui.theme.ThunderTheme
+import com.dakar.thunder.navigation.ThunderNavHost
 import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
