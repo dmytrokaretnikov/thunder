@@ -4,20 +4,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.ui.theme.LocalIsDarkTheme
+import com.dakar.thunder.ui.theme.PriorityHighDark
+import com.dakar.thunder.ui.theme.PriorityHighLight
+import com.dakar.thunder.ui.theme.PriorityLowDark
+import com.dakar.thunder.ui.theme.PriorityLowLight
+import com.dakar.thunder.ui.theme.PriorityMediumDark
+import com.dakar.thunder.ui.theme.PriorityMediumLight
 
 @Composable
 fun PriorityIndicator(
     priority: Priority,
     modifier: Modifier = Modifier,
 ) {
-    val color = priority.indicatorColor()
+    val color = priority.color()
     Box(
         modifier =
             modifier
@@ -27,10 +33,13 @@ fun PriorityIndicator(
     )
 }
 
+/** Fixed semantic color for a priority — bypasses the (possibly dynamic) Material color scheme. */
 @Composable
-private fun Priority.indicatorColor(): Color =
-    when (this) {
-        Priority.LOW -> MaterialTheme.colorScheme.tertiary
-        Priority.MEDIUM -> MaterialTheme.colorScheme.secondary
-        Priority.HIGH -> MaterialTheme.colorScheme.error
+fun Priority.color(): Color {
+    val isDark = LocalIsDarkTheme.current
+    return when (this) {
+        Priority.LOW -> if (isDark) PriorityLowDark else PriorityLowLight
+        Priority.MEDIUM -> if (isDark) PriorityMediumDark else PriorityMediumLight
+        Priority.HIGH -> if (isDark) PriorityHighDark else PriorityHighLight
     }
+}
