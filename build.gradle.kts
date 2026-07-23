@@ -29,6 +29,7 @@ val fileFilter =
         "**/*\$serializer.*",
         // Compose UI — not meaningful to measure with unit tests
         "**/presentation/**",
+        "**/ui/**",
         "**/*ComposableSingletons*.*",
     )
 
