@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dakar.thunder.core.theme.AppThemeViewModel
+import com.dakar.thunder.core.theme.ThemeIntent
 import com.dakar.thunder.core.ui.SettingsDialog
 import com.dakar.thunder.core.ui.ThunderTopAppBar
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
@@ -58,39 +59,40 @@ fun TaskListScreen(
     viewModel: TaskListViewModel = koinViewModel(),
     themeViewModel: AppThemeViewModel = koinViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val addTaskState by viewModel.addTaskState.collectAsStateWithLifecycle()
-    val editTaskState by viewModel.editTaskState.collectAsStateWithLifecycle()
-    val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+    val screenState by viewModel.state.collectAsStateWithLifecycle()
+    val themeState by themeViewModel.state.collectAsStateWithLifecycle()
     var isSettingsOpen by remember { mutableStateOf(false) }
-    val isSearchActive by viewModel.isSearchActive.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val backgroundError = (uiState as? TaskListUiState.Content)?.error
+    // Background-refresh error inline with content
+    val backgroundError = (screenState.uiState as? TaskListUiState.Content)?.error
     LaunchedEffect(backgroundError) {
         backgroundError?.let { snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
 
-    val actionError by viewModel.actionError.collectAsStateWithLifecycle()
-    LaunchedEffect(actionError) {
-        actionError?.let { snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short) }
+    // Action errors (setDone / delete failures)
+    LaunchedEffect(screenState.actionError) {
+        screenState.actionError?.let { snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
 
+    // One-shot effects (delete-undo Snackbar)
     LaunchedEffect(Unit) {
-        viewModel.deleteRequests.collect { taskId ->
-            val result =
-                snackbarHostState.showSnackbar(
-                    message = "Task deleted",
-                    actionLabel = "Undo",
-                    duration = SnackbarDuration.Short,
-                )
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.undoDelete(taskId)
-            } else {
-                viewModel.confirmDelete(taskId)
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is TaskListEffect.ShowDeleteSnackbar -> {
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = "Task deleted",
+                            actionLabel = "Undo",
+                            duration = SnackbarDuration.Short,
+                        )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onIntent(TaskListIntent.UndoDelete(effect.taskId))
+                    } else {
+                        viewModel.onIntent(TaskListIntent.ConfirmDelete(effect.taskId))
+                    }
+                }
             }
         }
     }
@@ -99,18 +101,21 @@ fun TaskListScreen(
         modifier = modifier,
         topBar = {
             ThunderTopAppBar(
-                isSearchActive = isSearchActive,
-                searchQuery = searchQuery,
-                onSearchQueryChange = viewModel::updateSearchQuery,
-                onOpenSearch = viewModel::openSearch,
-                onCloseSearch = viewModel::closeSearch,
+                isSearchActive = screenState.isSearchActive,
+                searchQuery = screenState.searchQuery,
+                onSearchQueryChange = { viewModel.onIntent(TaskListIntent.UpdateSearchQuery(it)) },
+                onOpenSearch = { viewModel.onIntent(TaskListIntent.OpenSearch) },
+                onCloseSearch = { viewModel.onIntent(TaskListIntent.CloseSearch) },
                 navigationIcon = {
                     IconButton(onClick = { isSettingsOpen = true }) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
                 },
                 actions = {
-                    SortMenuButton(selected = sortMode, onSelect = viewModel::setSortMode)
+                    SortMenuButton(
+                        selected = screenState.sortMode,
+                        onSelect = { viewModel.onIntent(TaskListIntent.SetSortMode(it)) },
+                    )
                 },
             )
         },
@@ -118,54 +123,57 @@ fun TaskListScreen(
             SnackbarHost(hostState = snackbarHostState)
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = viewModel::openAddTaskDialog) {
+            FloatingActionButton(onClick = { viewModel.onIntent(TaskListIntent.OpenAddTaskDialog) }) {
                 Icon(Icons.Default.Add, contentDescription = "Add task")
             }
         },
     ) { innerPadding ->
-        when (val state = uiState) {
+        when (val state = screenState.uiState) {
             is TaskListUiState.Loading -> LoadingState(modifier = Modifier.padding(innerPadding))
             is TaskListUiState.Empty -> EmptyState(modifier = Modifier.padding(innerPadding))
             is TaskListUiState.Error ->
                 ErrorState(
                     message = state.message,
-                    onRetry = viewModel::refresh,
+                    onRetry = { viewModel.onIntent(TaskListIntent.Refresh) },
                     modifier = Modifier.padding(innerPadding),
                 )
             is TaskListUiState.Content -> {
-                val pendingDeleteIds by viewModel.pendingDeleteIds.collectAsStateWithLifecycle()
                 PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
-                    onRefresh = viewModel::refresh,
+                    onRefresh = { viewModel.onIntent(TaskListIntent.Refresh) },
                     modifier = Modifier.padding(innerPadding),
                 ) {
                     TaskListContent(
                         state = state,
                         listState = listState,
-                        pendingDeleteIds = pendingDeleteIds,
-                        onDoneChange = viewModel::setTaskDone,
-                        onTaskClick = viewModel::openEditTaskDialog,
-                        onSwipeToDelete = viewModel::requestDelete,
+                        pendingDeleteIds = screenState.pendingDeleteIds,
+                        onDoneChange = { taskId, done ->
+                            viewModel.onIntent(TaskListIntent.SetTaskDone(taskId, done))
+                        },
+                        onTaskClick = { viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(it)) },
+                        onSwipeToDelete = { viewModel.onIntent(TaskListIntent.RequestDelete(it)) },
                     )
                 }
             }
         }
     }
 
-    if (addTaskState.isOpen) {
+    if (screenState.addTaskState.isOpen) {
         TaskFormDialog(
             dialogTitle = "Add task",
             initialTitle = "",
             initialNotes = "",
             initialPriority = Priority.MEDIUM,
-            isSaving = addTaskState.isSaving,
-            errorMessage = addTaskState.error,
-            onDismiss = viewModel::dismissAddTaskDialog,
-            onSave = viewModel::createTask,
+            isSaving = screenState.addTaskState.isSaving,
+            errorMessage = screenState.addTaskState.error,
+            onDismiss = { viewModel.onIntent(TaskListIntent.DismissAddTaskDialog) },
+            onSave = { title, notes, priority, dueDate ->
+                viewModel.onIntent(TaskListIntent.CreateTask(title, notes, priority, dueDate))
+            },
         )
     }
 
-    val editingTask = editTaskState.task
+    val editingTask = screenState.editTaskState.task
     if (editingTask != null) {
         TaskFormDialog(
             dialogTitle = "Edit task",
@@ -173,17 +181,19 @@ fun TaskListScreen(
             initialNotes = editingTask.notes,
             initialPriority = editingTask.priority,
             initialDueDate = editingTask.dueDate,
-            isSaving = editTaskState.isSaving,
-            errorMessage = editTaskState.error,
-            onDismiss = viewModel::dismissEditTaskDialog,
-            onSave = viewModel::updateTask,
+            isSaving = screenState.editTaskState.isSaving,
+            errorMessage = screenState.editTaskState.error,
+            onDismiss = { viewModel.onIntent(TaskListIntent.DismissEditTaskDialog) },
+            onSave = { title, notes, priority, dueDate ->
+                viewModel.onIntent(TaskListIntent.UpdateTask(title, notes, priority, dueDate))
+            },
         )
     }
 
     if (isSettingsOpen) {
         SettingsDialog(
-            selectedThemeMode = themeMode,
-            onSelectThemeMode = themeViewModel::setThemeMode,
+            selectedThemeMode = themeState.themeMode,
+            onSelectThemeMode = { themeViewModel.onIntent(ThemeIntent.SetThemeMode(it)) },
             onDismiss = { isSettingsOpen = false },
         )
     }

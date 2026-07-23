@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /Users/dakar/.claude/plugins/cache/mattpocock/mattpocock-skills/1.2.0/skills -iname \"*grill*\" -o -iname \"*ask-matt*\" 2>/dev/null)",
+      "Bash(xargs -I{} sh -c 'echo \"--- {} ---\"; cat \"{}\"')",
+      "Read(//Users/dakar/.claude/plugins/cache/mattpocock/mattpocock-skills/**)",
+      "Read(//Users/dakar/.claude/plugins/cache/mattpocock/mattpocock-skills/1.2.0/skills/**)",
+      "WebSearch"
+    ]
+  }
+}

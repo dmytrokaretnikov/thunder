@@ -34,7 +34,10 @@ class TaskListViewModelTest {
             val viewModel = TaskListViewModel(repository)
 
             assertEquals(1, repository.refreshCallCount)
-            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -47,7 +50,7 @@ class TaskListViewModelTest {
 
             val viewModel = TaskListViewModel(repository)
 
-            assertEquals(TaskListUiState.Error("boom"), viewModel.uiState.value)
+            assertEquals(TaskListUiState.Error("boom"), viewModel.state.value.uiState)
         }
 
     @Test
@@ -55,14 +58,14 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
-            check(viewModel.uiState.value is TaskListUiState.Content)
+            check(viewModel.state.value.uiState is TaskListUiState.Content)
 
             repository.nextRefreshResult = Result.failure(RuntimeException("network hiccup"))
-            viewModel.refresh()
+            viewModel.onIntent(TaskListIntent.Refresh)
 
             assertEquals(
                 TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = "network hiccup"),
-                viewModel.uiState.value,
+                viewModel.state.value.uiState,
             )
         }
 
@@ -71,9 +74,9 @@ class TaskListViewModelTest {
         runTest {
             val viewModel = TaskListViewModel(FakeTaskRepository())
 
-            viewModel.openAddTaskDialog()
+            viewModel.onIntent(TaskListIntent.OpenAddTaskDialog)
 
-            assertEquals(AddTaskUiState(isOpen = true), viewModel.addTaskState.value)
+            assertEquals(AddTaskUiState(isOpen = true), viewModel.state.value.addTaskState)
         }
 
     @Test
@@ -81,12 +84,12 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository()
             val viewModel = TaskListViewModel(repository)
-            viewModel.openAddTaskDialog()
+            viewModel.onIntent(TaskListIntent.OpenAddTaskDialog)
 
-            viewModel.createTask("New task", "notes", Priority.HIGH)
+            viewModel.onIntent(TaskListIntent.CreateTask("New task", "notes", Priority.HIGH))
 
             assertEquals(1, repository.createCallCount)
-            assertEquals(AddTaskUiState(isOpen = false), viewModel.addTaskState.value)
+            assertEquals(AddTaskUiState(isOpen = false), viewModel.state.value.addTaskState)
         }
 
     @Test
@@ -97,13 +100,13 @@ class TaskListViewModelTest {
                     nextCreateResult = Result.failure(RuntimeException("save failed"))
                 }
             val viewModel = TaskListViewModel(repository)
-            viewModel.openAddTaskDialog()
+            viewModel.onIntent(TaskListIntent.OpenAddTaskDialog)
 
-            viewModel.createTask("New task", "notes", Priority.HIGH)
+            viewModel.onIntent(TaskListIntent.CreateTask("New task", "notes", Priority.HIGH))
 
             assertEquals(
                 AddTaskUiState(isOpen = true, isSaving = false, error = "save failed"),
-                viewModel.addTaskState.value,
+                viewModel.state.value.addTaskState,
             )
         }
 
@@ -113,17 +116,17 @@ class TaskListViewModelTest {
             val gate = CompletableDeferred<Unit>()
             val repository = FakeTaskRepository().apply { createGate = gate }
             val viewModel = TaskListViewModel(repository)
-            viewModel.openAddTaskDialog()
+            viewModel.onIntent(TaskListIntent.OpenAddTaskDialog)
 
-            viewModel.createTask("New task", "", Priority.LOW)
-            assertTrue(viewModel.addTaskState.value.isSaving)
+            viewModel.onIntent(TaskListIntent.CreateTask("New task", "", Priority.LOW))
+            assertTrue(viewModel.state.value.addTaskState.isSaving)
 
-            viewModel.dismissAddTaskDialog()
-            assertTrue(viewModel.addTaskState.value.isOpen)
-            assertTrue(viewModel.addTaskState.value.isSaving)
+            viewModel.onIntent(TaskListIntent.DismissAddTaskDialog)
+            assertTrue(viewModel.state.value.addTaskState.isOpen)
+            assertTrue(viewModel.state.value.addTaskState.isSaving)
 
             gate.complete(Unit)
-            assertEquals(AddTaskUiState(isOpen = false), viewModel.addTaskState.value)
+            assertEquals(AddTaskUiState(isOpen = false), viewModel.state.value.addTaskState)
         }
 
     @Test
@@ -132,10 +135,10 @@ class TaskListViewModelTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
 
-            viewModel.setTaskDone(sampleTask.id, true)
+            viewModel.onIntent(TaskListIntent.SetTaskDone(sampleTask.id, true))
 
             assertEquals(1, repository.setDoneCallCount)
-            assertEquals(null, viewModel.actionError.value)
+            assertEquals(null, viewModel.state.value.actionError)
         }
 
     @Test
@@ -147,10 +150,13 @@ class TaskListViewModelTest {
                 }
             val viewModel = TaskListViewModel(repository)
 
-            viewModel.setTaskDone(sampleTask.id, true)
+            viewModel.onIntent(TaskListIntent.SetTaskDone(sampleTask.id, true))
 
-            assertEquals("couldn't update", viewModel.actionError.value)
-            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals("couldn't update", viewModel.state.value.actionError)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -158,9 +164,9 @@ class TaskListViewModelTest {
         runTest {
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
 
-            viewModel.openEditTaskDialog(sampleTask)
+            viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
 
-            assertEquals(EditTaskUiState(task = sampleTask), viewModel.editTaskState.value)
+            assertEquals(EditTaskUiState(task = sampleTask), viewModel.state.value.editTaskState)
         }
 
     @Test
@@ -168,12 +174,12 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
-            viewModel.openEditTaskDialog(sampleTask)
+            viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
 
-            viewModel.updateTask("Edited title", "notes", Priority.HIGH)
+            viewModel.onIntent(TaskListIntent.UpdateTask("Edited title", "notes", Priority.HIGH))
 
             assertEquals(1, repository.updateCallCount)
-            assertEquals(EditTaskUiState(), viewModel.editTaskState.value)
+            assertEquals(EditTaskUiState(), viewModel.state.value.editTaskState)
         }
 
     @Test
@@ -184,13 +190,13 @@ class TaskListViewModelTest {
                     nextUpdateResult = Result.failure(RuntimeException("save failed"))
                 }
             val viewModel = TaskListViewModel(repository)
-            viewModel.openEditTaskDialog(sampleTask)
+            viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
 
-            viewModel.updateTask("Edited title", "notes", Priority.HIGH)
+            viewModel.onIntent(TaskListIntent.UpdateTask("Edited title", "notes", Priority.HIGH))
 
             assertEquals(
                 EditTaskUiState(task = sampleTask, isSaving = false, error = "save failed"),
-                viewModel.editTaskState.value,
+                viewModel.state.value.editTaskState,
             )
         }
 
@@ -200,17 +206,17 @@ class TaskListViewModelTest {
             val gate = CompletableDeferred<Unit>()
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask)).apply { updateGate = gate }
             val viewModel = TaskListViewModel(repository)
-            viewModel.openEditTaskDialog(sampleTask)
+            viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
 
-            viewModel.updateTask("Edited title", "notes", Priority.HIGH)
-            assertTrue(viewModel.editTaskState.value.isSaving)
+            viewModel.onIntent(TaskListIntent.UpdateTask("Edited title", "notes", Priority.HIGH))
+            assertTrue(viewModel.state.value.editTaskState.isSaving)
 
-            viewModel.dismissEditTaskDialog()
-            assertTrue(viewModel.editTaskState.value.task != null)
-            assertTrue(viewModel.editTaskState.value.isSaving)
+            viewModel.onIntent(TaskListIntent.DismissEditTaskDialog)
+            assertTrue(viewModel.state.value.editTaskState.task != null)
+            assertTrue(viewModel.state.value.editTaskState.isSaving)
 
             gate.complete(Unit)
-            assertEquals(EditTaskUiState(), viewModel.editTaskState.value)
+            assertEquals(EditTaskUiState(), viewModel.state.value.editTaskState)
         }
 
     @Test
@@ -219,20 +225,23 @@ class TaskListViewModelTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
 
-            viewModel.requestDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.RequestDelete(sampleTask.id))
 
-            assertEquals(setOf(sampleTask.id), viewModel.pendingDeleteIds.value)
+            assertEquals(setOf(sampleTask.id), viewModel.state.value.pendingDeleteIds)
             assertEquals(0, repository.deleteCallCount)
         }
 
     @Test
-    fun `swiping a task emits a delete request for the Snackbar to consume`() =
+    fun `swiping a task emits a ShowDeleteSnackbar effect`() =
         runTest {
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
 
-            viewModel.requestDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.RequestDelete(sampleTask.id))
 
-            assertEquals(sampleTask.id, viewModel.deleteRequests.first())
+            assertEquals(
+                TaskListEffect.ShowDeleteSnackbar(sampleTask.id),
+                viewModel.effects.first(),
+            )
         }
 
     @Test
@@ -240,11 +249,11 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
-            viewModel.requestDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.RequestDelete(sampleTask.id))
 
-            viewModel.undoDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.UndoDelete(sampleTask.id))
 
-            assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
+            assertEquals(emptySet<Long>(), viewModel.state.value.pendingDeleteIds)
             assertEquals(0, repository.deleteCallCount)
         }
 
@@ -253,13 +262,13 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
-            viewModel.requestDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.RequestDelete(sampleTask.id))
 
-            viewModel.confirmDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.ConfirmDelete(sampleTask.id))
 
             assertEquals(1, repository.deleteCallCount)
-            assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
-            assertEquals(TaskListUiState.Empty, viewModel.uiState.value)
+            assertEquals(emptySet<Long>(), viewModel.state.value.pendingDeleteIds)
+            assertEquals(TaskListUiState.Empty, viewModel.state.value.uiState)
         }
 
     @Test
@@ -270,13 +279,16 @@ class TaskListViewModelTest {
                     nextDeleteResult = Result.failure(RuntimeException("couldn't delete"))
                 }
             val viewModel = TaskListViewModel(repository)
-            viewModel.requestDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.RequestDelete(sampleTask.id))
 
-            viewModel.confirmDelete(sampleTask.id)
+            viewModel.onIntent(TaskListIntent.ConfirmDelete(sampleTask.id))
 
-            assertEquals("couldn't delete", viewModel.actionError.value)
-            assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
-            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals("couldn't delete", viewModel.state.value.actionError)
+            assertEquals(emptySet<Long>(), viewModel.state.value.pendingDeleteIds)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -284,10 +296,13 @@ class TaskListViewModelTest {
         runTest {
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
 
-            viewModel.openSearch()
+            viewModel.onIntent(TaskListIntent.OpenSearch)
 
-            assertTrue(viewModel.isSearchActive.value)
-            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertTrue(viewModel.state.value.isSearchActive)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -295,15 +310,18 @@ class TaskListViewModelTest {
         runTest {
             val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
-            viewModel.openSearch()
+            viewModel.onIntent(TaskListIntent.OpenSearch)
 
-            viewModel.updateSearchQuery("bread")
-            assertEquals(2, (viewModel.uiState.value as TaskListUiState.Content).tasks.size)
+            viewModel.onIntent(TaskListIntent.UpdateSearchQuery("bread"))
+            assertEquals(2, (viewModel.state.value.uiState as TaskListUiState.Content).tasks.size)
 
             advanceTimeBy(301)
             advanceUntilIdle()
 
-            assertEquals(TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -311,17 +329,20 @@ class TaskListViewModelTest {
         runTest {
             val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
-            viewModel.openSearch()
+            viewModel.onIntent(TaskListIntent.OpenSearch)
 
-            viewModel.updateSearchQuery("b")
+            viewModel.onIntent(TaskListIntent.UpdateSearchQuery("b"))
             advanceTimeBy(100)
-            viewModel.updateSearchQuery("br")
+            viewModel.onIntent(TaskListIntent.UpdateSearchQuery("br"))
             advanceTimeBy(100)
-            viewModel.updateSearchQuery("bread")
+            viewModel.onIntent(TaskListIntent.UpdateSearchQuery("bread"))
             advanceTimeBy(301)
             advanceUntilIdle()
 
-            assertEquals(TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null),
+                viewModel.state.value.uiState,
+            )
         }
 
     @Test
@@ -329,17 +350,17 @@ class TaskListViewModelTest {
         runTest {
             val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
-            viewModel.openSearch()
-            viewModel.updateSearchQuery("bread")
+            viewModel.onIntent(TaskListIntent.OpenSearch)
+            viewModel.onIntent(TaskListIntent.UpdateSearchQuery("bread"))
             advanceTimeBy(301)
             advanceUntilIdle()
 
-            viewModel.closeSearch()
+            viewModel.onIntent(TaskListIntent.CloseSearch)
             advanceUntilIdle()
 
-            assertFalse(viewModel.isSearchActive.value)
-            assertEquals("", viewModel.searchQuery.value)
-            assertEquals(2, (viewModel.uiState.value as TaskListUiState.Content).tasks.size)
+            assertFalse(viewModel.state.value.isSearchActive)
+            assertEquals("", viewModel.state.value.searchQuery)
+            assertEquals(2, (viewModel.state.value.uiState as TaskListUiState.Content).tasks.size)
         }
 
     @Test
@@ -347,14 +368,14 @@ class TaskListViewModelTest {
         runTest {
             val high = Task(id = 2, title = "High", notes = "", priority = Priority.HIGH, done = false, createdAt = 2)
             val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, high)))
-            check((viewModel.uiState.value as TaskListUiState.Content).tasks == persistentListOf(sampleTask, high))
+            check((viewModel.state.value.uiState as TaskListUiState.Content).tasks == persistentListOf(sampleTask, high))
 
-            viewModel.setSortMode(SortMode.PRIORITY)
+            viewModel.onIntent(TaskListIntent.SetSortMode(SortMode.PRIORITY))
 
-            assertEquals(SortMode.PRIORITY, viewModel.sortMode.value)
+            assertEquals(SortMode.PRIORITY, viewModel.state.value.sortMode)
             assertEquals(
                 TaskListUiState.Content(persistentListOf(high, sampleTask), isRefreshing = false, error = null),
-                viewModel.uiState.value,
+                viewModel.state.value.uiState,
             )
         }
 
@@ -363,12 +384,12 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository()
             val viewModel = TaskListViewModel(repository)
-            viewModel.openAddTaskDialog()
+            viewModel.onIntent(TaskListIntent.OpenAddTaskDialog)
             val dueDate = LocalDate.of(2026, 8, 1)
 
-            viewModel.createTask("New task", "", Priority.LOW, dueDate)
+            viewModel.onIntent(TaskListIntent.CreateTask("New task", "", Priority.LOW, dueDate))
 
-            assertEquals(dueDate, (viewModel.uiState.value as TaskListUiState.Content).tasks.first().dueDate)
+            assertEquals(dueDate, (viewModel.state.value.uiState as TaskListUiState.Content).tasks.first().dueDate)
         }
 
     @Test
@@ -376,12 +397,12 @@ class TaskListViewModelTest {
         runTest {
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val viewModel = TaskListViewModel(repository)
-            viewModel.openEditTaskDialog(sampleTask)
+            viewModel.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
             val dueDate = LocalDate.of(2026, 9, 15)
 
-            viewModel.updateTask("Edited title", "notes", Priority.HIGH, dueDate)
+            viewModel.onIntent(TaskListIntent.UpdateTask("Edited title", "notes", Priority.HIGH, dueDate))
 
-            assertEquals(dueDate, (viewModel.uiState.value as TaskListUiState.Content).tasks.first().dueDate)
+            assertEquals(dueDate, (viewModel.state.value.uiState as TaskListUiState.Content).tasks.first().dueDate)
         }
 
     @Test
@@ -389,19 +410,19 @@ class TaskListViewModelTest {
         runTest {
             val handle = SavedStateHandle()
             val original = TaskListViewModel(FakeTaskRepository(), handle)
-            original.openSearch()
-            original.updateSearchQuery("bread")
-            original.setSortMode(SortMode.PRIORITY)
-            original.openAddTaskDialog()
+            original.onIntent(TaskListIntent.OpenSearch)
+            original.onIntent(TaskListIntent.UpdateSearchQuery("bread"))
+            original.onIntent(TaskListIntent.SetSortMode(SortMode.PRIORITY))
+            original.onIntent(TaskListIntent.OpenAddTaskDialog)
 
             // A fresh ViewModel backed by the SAME handle simulates the process-death restore
             // path: Android hands the recreated ViewModel the previously-saved handle contents.
             val restored = TaskListViewModel(FakeTaskRepository(), handle)
 
-            assertTrue(restored.isSearchActive.value)
-            assertEquals("bread", restored.searchQuery.value)
-            assertEquals(SortMode.PRIORITY, restored.sortMode.value)
-            assertTrue(restored.addTaskState.value.isOpen)
+            assertTrue(restored.state.value.isSearchActive)
+            assertEquals("bread", restored.state.value.searchQuery)
+            assertEquals(SortMode.PRIORITY, restored.state.value.sortMode)
+            assertTrue(restored.state.value.addTaskState.isOpen)
         }
 
     @Test
@@ -410,11 +431,11 @@ class TaskListViewModelTest {
             val handle = SavedStateHandle()
             val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
             val original = TaskListViewModel(repository, handle)
-            original.openEditTaskDialog(sampleTask)
+            original.onIntent(TaskListIntent.OpenEditTaskDialog(sampleTask))
 
             val restored = TaskListViewModel(repository, handle)
 
-            assertEquals(sampleTask, restored.editTaskState.value.task)
+            assertEquals(sampleTask, restored.state.value.editTaskState.task)
         }
 
     @Test
@@ -422,13 +443,13 @@ class TaskListViewModelTest {
         runTest {
             val handle = SavedStateHandle()
             val original = TaskListViewModel(FakeTaskRepository(), handle)
-            original.openSearch()
-            original.updateSearchQuery("bread")
+            original.onIntent(TaskListIntent.OpenSearch)
+            original.onIntent(TaskListIntent.UpdateSearchQuery("bread"))
 
-            original.closeSearch()
+            original.onIntent(TaskListIntent.CloseSearch)
             val restored = TaskListViewModel(FakeTaskRepository(), handle)
 
-            assertFalse(restored.isSearchActive.value)
-            assertEquals("", restored.searchQuery.value)
+            assertFalse(restored.state.value.isSearchActive)
+            assertEquals("", restored.state.value.searchQuery)
         }
 }

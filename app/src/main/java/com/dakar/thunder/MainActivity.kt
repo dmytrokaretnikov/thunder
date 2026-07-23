@@ -21,9 +21,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeViewModel: AppThemeViewModel = koinViewModel()
-            val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+            val themeState by themeViewModel.state.collectAsStateWithLifecycle()
             val darkTheme =
-                when (themeMode) {
+                when (themeState.themeMode) {
                     ThemeMode.SYSTEM -> isSystemInDarkTheme()
                     ThemeMode.LIGHT -> false
                     ThemeMode.DARK -> true
