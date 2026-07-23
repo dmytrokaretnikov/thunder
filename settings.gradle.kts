@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "thunder"
 include(":app")
+include(":core")
+include(":feature:tasklist")
