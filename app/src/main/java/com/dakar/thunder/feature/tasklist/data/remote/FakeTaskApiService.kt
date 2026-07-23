@@ -48,10 +48,27 @@ class FakeTaskApiService(
             createdAt = SEED_BASE_TIME + 3_000,
         ),
     )
+    private var nextId = 5L
 
     override suspend fun getTasks(token: String): List<TaskDto> {
         simulateNetwork()
         return mutex.withLock { tasks.toList() }
+    }
+
+    override suspend fun createTask(token: String, request: CreateTaskRequest): TaskDto {
+        simulateNetwork()
+        return mutex.withLock {
+            val created = TaskDto(
+                id = nextId++,
+                title = request.title,
+                notes = request.notes,
+                priority = request.priority,
+                done = request.done,
+                createdAt = System.currentTimeMillis(),
+            )
+            tasks.add(created)
+            created
+        }
     }
 
     private suspend fun simulateNetwork() {

@@ -3,8 +3,10 @@ package com.dakar.thunder.feature.tasklist.data
 import com.dakar.thunder.core.token.UserTokenRepository
 import com.dakar.thunder.feature.tasklist.data.local.TaskDao
 import com.dakar.thunder.feature.tasklist.data.local.toDomain
+import com.dakar.thunder.feature.tasklist.data.remote.CreateTaskRequest
 import com.dakar.thunder.feature.tasklist.data.remote.TaskApiService
 import com.dakar.thunder.feature.tasklist.data.remote.toEntity
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
@@ -23,5 +25,12 @@ class TaskRepositoryImpl(
         val token = tokenRepository.getToken()
         val dtos = api.getTasks(token)
         dao.replaceAll(dtos.map { it.toEntity() })
+    }
+
+    override suspend fun create(title: String, notes: String, priority: Priority): Result<Unit> = runCatching {
+        val token = tokenRepository.getToken()
+        val request = CreateTaskRequest(title = title, notes = notes, priority = priority.wireValue, done = false)
+        val created = api.createTask(token, request)
+        dao.insertAll(listOf(created.toEntity()))
     }
 }

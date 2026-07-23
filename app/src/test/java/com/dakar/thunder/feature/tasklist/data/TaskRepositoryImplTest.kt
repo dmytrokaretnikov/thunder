@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.dakar.thunder.core.token.UserTokenRepository
 import com.dakar.thunder.feature.tasklist.data.local.FakeTaskDao
 import com.dakar.thunder.feature.tasklist.data.remote.FakeTaskApiService
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -49,5 +50,32 @@ class TaskRepositoryImplTest {
 
         assertTrue(result.isFailure)
         assertEquals(4, repository.observeTasks().first().size)
+    }
+
+    @Test
+    fun `create inserts the server-confirmed task into the dao`() = runTest {
+        val dao = FakeTaskDao()
+        val api = FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L)
+        val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+
+        val result = repository.create(title = "New task", notes = "Some notes", priority = Priority.HIGH)
+
+        assertTrue(result.isSuccess)
+        val tasks = repository.observeTasks().first()
+        assertEquals(1, tasks.size)
+        assertEquals("New task", tasks.first().title)
+        assertEquals(Priority.HIGH, tasks.first().priority)
+    }
+
+    @Test
+    fun `a failed create leaves the dao untouched`() = runTest {
+        val dao = FakeTaskDao()
+        val api = FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L)
+        val repository = TaskRepositoryImpl(api, dao, newTokenRepository())
+
+        val result = repository.create(title = "New task", notes = "", priority = Priority.LOW)
+
+        assertTrue(result.isFailure)
+        assertEquals(0, repository.observeTasks().first().size)
     }
 }

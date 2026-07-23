@@ -1,7 +1,9 @@
 package com.dakar.thunder.feature.tasklist.data.remote
 
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 
 /**
  * Real endpoint shape (ADR-0004). Bound to [FakeTaskApiService] in Koin until a real backend
@@ -10,4 +12,10 @@ import retrofit2.http.Header
 interface TaskApiService {
     @GET("tasks")
     suspend fun getTasks(@Header("Authorization") token: String): List<TaskDto>
+
+    @POST("task")
+    suspend fun createTask(
+        @Header("Authorization") token: String,
+        @Body request: CreateTaskRequest,
+    ): TaskDto
 }

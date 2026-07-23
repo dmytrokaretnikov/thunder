@@ -1,16 +1,24 @@
 package com.dakar.thunder.feature.tasklist.data
 
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Test double: refresh() outcome and what it populates into the observed tasks are both controllable. */
+/** Test double: refresh()/create() outcomes and what they populate into the observed tasks are both controllable. */
 class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : TaskRepository {
     val tasks = MutableStateFlow<List<Task>>(emptyList())
     var nextRefreshResult: Result<Unit> = Result.success(Unit)
+    var nextCreateResult: Result<Unit> = Result.success(Unit)
+    /** When set, create() suspends here until the test completes it — lets tests observe the in-flight state. */
+    var createGate: CompletableDeferred<Unit>? = null
     var refreshCallCount = 0
         private set
+    var createCallCount = 0
+        private set
+    private var nextId = 1000L
 
     override fun observeTasks(): Flow<List<Task>> = tasks
 
@@ -18,6 +26,16 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         refreshCallCount++
         val result = nextRefreshResult
         if (result.isSuccess) tasks.value = serverTasks
+        return result
+    }
+
+    override suspend fun create(title: String, notes: String, priority: Priority): Result<Unit> {
+        createCallCount++
+        createGate?.await()
+        val result = nextCreateResult
+        if (result.isSuccess) {
+            tasks.value = tasks.value + Task(nextId++, title, notes, priority, done = false, createdAt = 0)
+        }
         return result
     }
 }

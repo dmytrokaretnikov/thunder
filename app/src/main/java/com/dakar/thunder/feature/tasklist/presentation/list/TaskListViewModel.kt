@@ -2,11 +2,13 @@ package com.dakar.thunder.feature.tasklist.presentation.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,6 +29,10 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
         taskListUiState(tasks, refreshing, error, succeeded)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
+    private val _addTaskState = MutableStateFlow(AddTaskUiState())
+    val addTaskState: StateFlow<AddTaskUiState> = _addTaskState.asStateFlow()
+    private var createJob: Job? = null
+
     init {
         refresh()
     }
@@ -44,6 +50,32 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
                     lastError.value = throwable.message ?: "Something went wrong"
                 }
             isRefreshing.value = false
+        }
+    }
+
+    fun openAddTaskDialog() {
+        _addTaskState.value = AddTaskUiState(isOpen = true)
+    }
+
+    fun dismissAddTaskDialog() {
+        if (_addTaskState.value.isSaving) return
+        _addTaskState.value = AddTaskUiState(isOpen = false)
+    }
+
+    fun createTask(title: String, notes: String, priority: Priority) {
+        if (createJob?.isActive == true) return
+        createJob = viewModelScope.launch {
+            _addTaskState.value = _addTaskState.value.copy(isSaving = true, error = null)
+            repository.create(title, notes, priority)
+                .onSuccess {
+                    _addTaskState.value = AddTaskUiState(isOpen = false)
+                }
+                .onFailure { throwable ->
+                    _addTaskState.value = _addTaskState.value.copy(
+                        isSaving = false,
+                        error = throwable.message ?: "Couldn't save task",
+                    )
+                }
         }
     }
 }

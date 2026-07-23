@@ -1,5 +1,6 @@
 package com.dakar.thunder.feature.tasklist.domain.repository
 
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import kotlinx.coroutines.flow.Flow
 
@@ -7,4 +8,7 @@ interface TaskRepository {
     fun observeTasks(): Flow<List<Task>>
 
     suspend fun refresh(): Result<Unit>
+
+    /** Blocking create (ADR-0002): no local row exists until the server confirms it. */
+    suspend fun create(title: String, notes: String, priority: Priority): Result<Unit>
 }

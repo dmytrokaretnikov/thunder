@@ -6,8 +6,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -21,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dakar.thunder.core.ui.ThunderTopAppBar
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.feature.tasklist.presentation.dialog.TaskFormDialog
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -30,6 +36,7 @@ fun TaskListScreen(
     viewModel: TaskListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val addTaskState by viewModel.addTaskState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -58,6 +65,11 @@ fun TaskListScreen(
         modifier = modifier,
         topBar = { ThunderTopAppBar() },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = viewModel::openAddTaskDialog) {
+                Icon(Icons.Default.Add, contentDescription = "Add task")
+            }
+        },
     ) { innerPadding ->
         when (val state = uiState) {
             is TaskListUiState.Loading -> LoadingState(modifier = Modifier.padding(innerPadding))
@@ -73,6 +85,19 @@ fun TaskListScreen(
                 modifier = Modifier.padding(innerPadding),
             )
         }
+    }
+
+    if (addTaskState.isOpen) {
+        TaskFormDialog(
+            dialogTitle = "Add task",
+            initialTitle = "",
+            initialNotes = "",
+            initialPriority = Priority.MEDIUM,
+            isSaving = addTaskState.isSaving,
+            errorMessage = addTaskState.error,
+            onDismiss = viewModel::dismissAddTaskDialog,
+            onSave = viewModel::createTask,
+        )
     }
 }
 

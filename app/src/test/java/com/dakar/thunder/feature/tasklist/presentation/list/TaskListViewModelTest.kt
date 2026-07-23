@@ -4,8 +4,10 @@ import com.dakar.thunder.feature.tasklist.data.FakeTaskRepository
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.testutil.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,5 +52,60 @@ class TaskListViewModelTest {
             TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = "network hiccup"),
             viewModel.uiState.value,
         )
+    }
+
+    @Test
+    fun `opening the add-task dialog resets its state`() = runTest {
+        val viewModel = TaskListViewModel(FakeTaskRepository())
+
+        viewModel.openAddTaskDialog()
+
+        assertEquals(AddTaskUiState(isOpen = true), viewModel.addTaskState.value)
+    }
+
+    @Test
+    fun `a successful create closes the dialog`() = runTest {
+        val repository = FakeTaskRepository()
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openAddTaskDialog()
+
+        viewModel.createTask("New task", "notes", Priority.HIGH)
+
+        assertEquals(1, repository.createCallCount)
+        assertEquals(AddTaskUiState(isOpen = false), viewModel.addTaskState.value)
+    }
+
+    @Test
+    fun `a failed create keeps the dialog open with the error shown`() = runTest {
+        val repository = FakeTaskRepository().apply {
+            nextCreateResult = Result.failure(RuntimeException("save failed"))
+        }
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openAddTaskDialog()
+
+        viewModel.createTask("New task", "notes", Priority.HIGH)
+
+        assertEquals(
+            AddTaskUiState(isOpen = true, isSaving = false, error = "save failed"),
+            viewModel.addTaskState.value,
+        )
+    }
+
+    @Test
+    fun `dismissing the dialog while a save is in flight is ignored`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeTaskRepository().apply { createGate = gate }
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openAddTaskDialog()
+
+        viewModel.createTask("New task", "", Priority.LOW)
+        assertTrue(viewModel.addTaskState.value.isSaving)
+
+        viewModel.dismissAddTaskDialog()
+        assertTrue(viewModel.addTaskState.value.isOpen)
+        assertTrue(viewModel.addTaskState.value.isSaving)
+
+        gate.complete(Unit)
+        assertEquals(AddTaskUiState(isOpen = false), viewModel.addTaskState.value)
     }
 }
