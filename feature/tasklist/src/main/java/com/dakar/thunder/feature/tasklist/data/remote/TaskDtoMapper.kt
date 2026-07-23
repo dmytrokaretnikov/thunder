@@ -1,6 +1,6 @@
 package com.dakar.thunder.feature.tasklist.data.remote
 
-import com.dakar.thunder.feature.tasklist.data.local.TaskEntity
+import com.dakar.thunder.core.data.local.TaskEntity
 
 fun TaskDto.toEntity(): TaskEntity =
     TaskEntity(

@@ -1,7 +1,7 @@
-package com.dakar.thunder.core.di
+package com.dakar.thunder.feature.tasklist.di
 
+import com.dakar.thunder.core.domain.repository.TaskRepository
 import com.dakar.thunder.feature.tasklist.data.TaskRepositoryImpl
-import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import org.koin.dsl.module
 
 val repositoryModule =

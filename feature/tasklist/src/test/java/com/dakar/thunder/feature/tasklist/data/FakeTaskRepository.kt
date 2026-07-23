@@ -1,8 +1,8 @@
 package com.dakar.thunder.feature.tasklist.data
 
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
-import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
+import com.dakar.thunder.core.domain.repository.TaskRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

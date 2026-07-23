@@ -1,4 +1,4 @@
-package com.dakar.thunder.core.di
+package com.dakar.thunder.feature.tasklist.di
 
 import com.dakar.thunder.feature.tasklist.data.remote.FakeTaskApiService
 import com.dakar.thunder.feature.tasklist.data.remote.TaskApiService

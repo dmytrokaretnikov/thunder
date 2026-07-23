@@ -1,7 +1,7 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Test

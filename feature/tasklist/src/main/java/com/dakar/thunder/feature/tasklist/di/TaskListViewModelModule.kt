@@ -1,4 +1,4 @@
-package com.dakar.thunder.core.di
+package com.dakar.thunder.feature.tasklist.di
 
 import com.dakar.thunder.feature.tasklist.presentation.list.TaskListViewModel
 import org.koin.core.module.dsl.viewModel

@@ -1,4 +1,4 @@
-package com.dakar.thunder.core.navigation
+package com.dakar.thunder.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController

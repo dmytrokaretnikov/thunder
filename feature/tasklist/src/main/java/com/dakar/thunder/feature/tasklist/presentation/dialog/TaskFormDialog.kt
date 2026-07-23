@@ -27,7 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Priority
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

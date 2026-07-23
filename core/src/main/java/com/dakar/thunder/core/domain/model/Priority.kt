@@ -1,4 +1,4 @@
-package com.dakar.thunder.feature.tasklist.domain.model
+package com.dakar.thunder.core.domain.model
 
 enum class Priority(
     val wireValue: String,

@@ -1,7 +1,7 @@
-package com.dakar.thunder.feature.tasklist.domain.repository
+package com.dakar.thunder.core.domain.repository
 
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 

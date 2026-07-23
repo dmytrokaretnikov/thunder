@@ -1,10 +1,10 @@
 package com.dakar.thunder.feature.tasklist.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.dakar.thunder.core.domain.model.Priority
 import com.dakar.thunder.core.token.UserTokenRepository
 import com.dakar.thunder.feature.tasklist.data.local.FakeTaskDao
 import com.dakar.thunder.feature.tasklist.data.remote.FakeTaskApiService
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

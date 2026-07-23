@@ -9,9 +9,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dakar.thunder.core.navigation.ThunderNavHost
 import com.dakar.thunder.core.theme.AppThemeViewModel
 import com.dakar.thunder.core.theme.ThemeMode
+import com.dakar.thunder.navigation.ThunderNavHost
 import com.dakar.thunder.ui.theme.ThunderTheme
 import org.koin.androidx.compose.koinViewModel
 

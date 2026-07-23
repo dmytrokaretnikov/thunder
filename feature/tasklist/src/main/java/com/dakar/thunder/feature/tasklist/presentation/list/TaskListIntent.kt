@@ -1,8 +1,8 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import com.dakar.thunder.core.mvi.UiIntent
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
 import java.time.LocalDate
 
 /** All user actions that can be sent to [TaskListViewModel]. */

@@ -1,7 +1,7 @@
-package com.dakar.thunder.feature.tasklist.data.local
+package com.dakar.thunder.core.data.local
 
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import java.time.LocalDate
 
 fun TaskEntity.toDomain(): Task =

@@ -1,9 +1,9 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
 import androidx.lifecycle.SavedStateHandle
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import com.dakar.thunder.feature.tasklist.data.FakeTaskRepository
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.testutil.MainDispatcherRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred

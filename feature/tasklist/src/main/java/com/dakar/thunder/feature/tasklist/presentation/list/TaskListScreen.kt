@@ -42,12 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dakar.thunder.core.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Task
 import com.dakar.thunder.core.theme.AppThemeViewModel
 import com.dakar.thunder.core.theme.ThemeIntent
 import com.dakar.thunder.core.ui.SettingsDialog
 import com.dakar.thunder.core.ui.ThunderTopAppBar
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
-import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.presentation.dialog.TaskFormDialog
 import com.dakar.thunder.ui.theme.LocalIsDarkTheme
 import org.koin.androidx.compose.koinViewModel

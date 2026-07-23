@@ -1,4 +1,4 @@
-package com.dakar.thunder.feature.tasklist.domain.model
+package com.dakar.thunder.core.domain.model
 
 import androidx.compose.runtime.Immutable
 import java.time.LocalDate

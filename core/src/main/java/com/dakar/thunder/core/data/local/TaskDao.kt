@@ -1,4 +1,4 @@
-package com.dakar.thunder.feature.tasklist.data.local
+package com.dakar.thunder.core.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert

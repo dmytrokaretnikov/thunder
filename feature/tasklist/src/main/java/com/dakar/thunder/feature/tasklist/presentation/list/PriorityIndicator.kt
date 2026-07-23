@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.core.domain.model.Priority
 import com.dakar.thunder.ui.theme.LocalIsDarkTheme
 import com.dakar.thunder.ui.theme.PriorityHighDark
 import com.dakar.thunder.ui.theme.PriorityHighLight
