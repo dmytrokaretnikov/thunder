@@ -50,4 +50,35 @@ class TaskListUiStateTest {
         val state = taskListUiState(tasks = listOf(sampleTask), isRefreshing = true, error = null, hasSuccessfulFetch = true)
         assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = true, error = null), state)
     }
+
+    @Test
+    fun `blank query leaves content unfiltered`() {
+        val content = TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null)
+        assertEquals(content, applySearch(content, ""))
+        assertEquals(content, applySearch(content, "   "))
+    }
+
+    @Test
+    fun `query narrows content to titles containing it, case-insensitively`() {
+        val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
+        val content = TaskListUiState.Content(persistentListOf(sampleTask, bread), isRefreshing = false, error = null)
+
+        val result = applySearch(content, "BREAD")
+
+        assertEquals(TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null), result)
+    }
+
+    @Test
+    fun `a query matching nothing reuses the existing Empty state`() {
+        val content = TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null)
+
+        assertEquals(TaskListUiState.Empty, applySearch(content, "no such task"))
+    }
+
+    @Test
+    fun `search is only applied to Content, other states pass through unchanged`() {
+        assertEquals(TaskListUiState.Loading, applySearch(TaskListUiState.Loading, "anything"))
+        assertEquals(TaskListUiState.Empty, applySearch(TaskListUiState.Empty, "anything"))
+        assertEquals(TaskListUiState.Error("boom"), applySearch(TaskListUiState.Error("boom"), "anything"))
+    }
 }

@@ -6,13 +6,18 @@ import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.testutil.MainDispatcherRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TaskListViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -270,5 +275,68 @@ class TaskListViewModelTest {
             assertEquals("couldn't delete", viewModel.actionError.value)
             assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
             assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `opening search does not change the visible tasks until a query is typed`() =
+        runTest {
+            val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
+
+            viewModel.openSearch()
+
+            assertTrue(viewModel.isSearchActive.value)
+            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `typing a search query filters the list once the debounce window elapses`() =
+        runTest {
+            val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
+            val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
+            viewModel.openSearch()
+
+            viewModel.updateSearchQuery("bread")
+            assertEquals(2, (viewModel.uiState.value as TaskListUiState.Content).tasks.size)
+
+            advanceTimeBy(301)
+            advanceUntilIdle()
+
+            assertEquals(TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `only the final keystroke's query survives rapid typing within the debounce window`() =
+        runTest {
+            val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
+            val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
+            viewModel.openSearch()
+
+            viewModel.updateSearchQuery("b")
+            advanceTimeBy(100)
+            viewModel.updateSearchQuery("br")
+            advanceTimeBy(100)
+            viewModel.updateSearchQuery("bread")
+            advanceTimeBy(301)
+            advanceUntilIdle()
+
+            assertEquals(TaskListUiState.Content(persistentListOf(bread), isRefreshing = false, error = null), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `closing search clears the query and restores the full list`() =
+        runTest {
+            val bread = Task(id = 2, title = "Buy bread", notes = "", priority = Priority.LOW, done = false, createdAt = 0)
+            val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, bread)))
+            viewModel.openSearch()
+            viewModel.updateSearchQuery("bread")
+            advanceTimeBy(301)
+            advanceUntilIdle()
+
+            viewModel.closeSearch()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.isSearchActive.value)
+            assertEquals("", viewModel.searchQuery.value)
+            assertEquals(2, (viewModel.uiState.value as TaskListUiState.Content).tasks.size)
         }
 }

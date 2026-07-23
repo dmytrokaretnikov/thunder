@@ -38,3 +38,22 @@ fun taskListUiState(
         tasks.isEmpty() -> TaskListUiState.Empty
         else -> TaskListUiState.Content(tasks = tasks.toImmutableList(), isRefreshing = isRefreshing, error = error)
     }
+
+/**
+ * Applied on top of the already-resolved [state] (Loading/Error/Empty untouched) — a search query
+ * only ever narrows a [TaskListUiState.Content], and narrowing it to zero matches reuses the
+ * existing Empty state rather than a separate "no results" state.
+ */
+fun applySearch(
+    state: TaskListUiState,
+    query: String,
+): TaskListUiState {
+    val trimmed = query.trim()
+    if (state !is TaskListUiState.Content || trimmed.isEmpty()) return state
+    val filtered = state.tasks.filter { it.title.contains(trimmed, ignoreCase = true) }
+    return if (filtered.isEmpty()) {
+        TaskListUiState.Empty
+    } else {
+        state.copy(tasks = filtered.toImmutableList())
+    }
+}

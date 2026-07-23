@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -13,10 +14,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private const val SEARCH_DEBOUNCE_MS = 300L
+
+@OptIn(FlowPreview::class)
 class TaskListViewModel(
     private val repository: TaskRepository,
 ) : ViewModel() {
@@ -25,7 +31,7 @@ class TaskListViewModel(
     private val hasSuccessfulFetch = MutableStateFlow(false)
     private var refreshJob: Job? = null
 
-    val uiState: StateFlow<TaskListUiState> =
+    private val baseUiState: StateFlow<TaskListUiState> =
         combine(
             repository.observeTasks(),
             isRefreshing,
@@ -33,6 +39,24 @@ class TaskListViewModel(
             hasSuccessfulFetch,
         ) { tasks, refreshing, error, succeeded ->
             taskListUiState(tasks, refreshing, error, succeeded)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
+
+    private val _isSearchActive = MutableStateFlow(false)
+    val isSearchActive: StateFlow<Boolean> = _isSearchActive.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    // No delay while the query is blank (the common case, e.g. right after closing search) so
+    // the list doesn't lag behind unnecessarily; only actual search text gets debounced.
+    private val debouncedSearchQuery =
+        _searchQuery
+            .debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+            .distinctUntilChanged()
+
+    val uiState: StateFlow<TaskListUiState> =
+        combine(baseUiState, debouncedSearchQuery) { state, query ->
+            applySearch(state, query)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
     /** Swiped-away tasks awaiting the Snackbar undo window — hidden in place, never removed from the list. */
@@ -61,6 +85,19 @@ class TaskListViewModel(
 
     init {
         refresh()
+    }
+
+    fun openSearch() {
+        _isSearchActive.value = true
+    }
+
+    fun closeSearch() {
+        _isSearchActive.value = false
+        _searchQuery.value = ""
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
     }
 
     fun refresh() {

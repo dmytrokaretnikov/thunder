@@ -50,6 +50,8 @@ fun TaskListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val addTaskState by viewModel.addTaskState.collectAsStateWithLifecycle()
     val editTaskState by viewModel.editTaskState.collectAsStateWithLifecycle()
+    val isSearchActive by viewModel.isSearchActive.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -97,7 +99,15 @@ fun TaskListScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { ThunderTopAppBar() },
+        topBar = {
+            ThunderTopAppBar(
+                isSearchActive = isSearchActive,
+                searchQuery = searchQuery,
+                onSearchQueryChange = viewModel::updateSearchQuery,
+                onOpenSearch = viewModel::openSearch,
+                onCloseSearch = viewModel::closeSearch,
+            )
+        },
         snackbarHost = {
             // Renders directly rather than via SnackbarHost's default (AnimatedVisibility-wrapped)
             // implementation: on the test device/emulator used during development, that wrapper
