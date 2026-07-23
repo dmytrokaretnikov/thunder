@@ -1,7 +1,7 @@
 package com.dakar.thunder.feature.tasklist.data.local
 
-import com.dakar.thunder.core.data.local.TaskDao
-import com.dakar.thunder.core.data.local.TaskEntity
+import com.dakar.thunder.feature.tasklist.data.local.TaskDao
+import com.dakar.thunder.feature.tasklist.data.local.TaskEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

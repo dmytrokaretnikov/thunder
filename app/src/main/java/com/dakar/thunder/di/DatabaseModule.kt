@@ -1,8 +1,8 @@
-package com.dakar.thunder.core.di
+package com.dakar.thunder.di
 
 import androidx.room.Room
-import com.dakar.thunder.core.database.MIGRATION_1_2
-import com.dakar.thunder.core.database.ThunderDatabase
+import com.dakar.thunder.database.MIGRATION_1_2
+import com.dakar.thunder.database.ThunderDatabase
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 

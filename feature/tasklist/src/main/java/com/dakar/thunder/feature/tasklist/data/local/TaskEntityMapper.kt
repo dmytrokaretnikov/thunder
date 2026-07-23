@@ -1,4 +1,4 @@
-package com.dakar.thunder.core.data.local
+package com.dakar.thunder.feature.tasklist.data.local
 
 import com.dakar.thunder.core.domain.model.Priority
 import com.dakar.thunder.core.domain.model.Task

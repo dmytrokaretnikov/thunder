@@ -1,11 +1,11 @@
 package com.dakar.thunder.feature.tasklist.data
 
-import com.dakar.thunder.core.data.local.TaskDao
-import com.dakar.thunder.core.data.local.toDomain
 import com.dakar.thunder.core.domain.model.Priority
 import com.dakar.thunder.core.domain.model.Task
 import com.dakar.thunder.core.domain.repository.TaskRepository
 import com.dakar.thunder.core.token.UserTokenRepository
+import com.dakar.thunder.feature.tasklist.data.local.TaskDao
+import com.dakar.thunder.feature.tasklist.data.local.toDomain
 import com.dakar.thunder.feature.tasklist.data.remote.CreateTaskRequest
 import com.dakar.thunder.feature.tasklist.data.remote.TaskApiService
 import com.dakar.thunder.feature.tasklist.data.remote.toDto

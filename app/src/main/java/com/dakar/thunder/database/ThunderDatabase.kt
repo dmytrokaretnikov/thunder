@@ -1,11 +1,11 @@
-package com.dakar.thunder.core.database
+package com.dakar.thunder.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.dakar.thunder.core.data.local.TaskDao
-import com.dakar.thunder.core.data.local.TaskEntity
+import com.dakar.thunder.feature.tasklist.data.local.TaskDao
+import com.dakar.thunder.feature.tasklist.data.local.TaskEntity
 
 @Database(entities = [TaskEntity::class], version = 2)
 abstract class ThunderDatabase : RoomDatabase() {
