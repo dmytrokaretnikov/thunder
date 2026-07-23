@@ -141,4 +141,34 @@ class TaskRepositoryImplTest {
         assertEquals(original.notes, unchanged.notes)
         assertEquals(original.priority, unchanged.priority)
     }
+
+    @Test
+    fun `delete removes the task once the server confirms it`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+        val taskId = dao.observeTasks().first().first().id
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.delete(taskId)
+
+        assertTrue(result.isSuccess)
+        assertEquals(3, repository.observeTasks().first().size)
+        assertTrue(repository.observeTasks().first().none { it.id == taskId })
+    }
+
+    @Test
+    fun `a failed delete restores the task`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+        val taskId = dao.observeTasks().first().first().id
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.delete(taskId)
+
+        assertTrue(result.isFailure)
+        assertEquals(4, repository.observeTasks().first().size)
+        assertTrue(repository.observeTasks().first().any { it.id == taskId })
+    }
 }

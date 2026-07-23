@@ -17,4 +17,7 @@ interface TaskRepository {
 
     /** Blocking edit, same model as create: Room is untouched until the PUT succeeds. */
     suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit>
+
+    /** Optimistic delete (ADR-0002): removed from Room immediately, restored if the DELETE fails. */
+    suspend fun delete(taskId: Long): Result<Unit>
 }

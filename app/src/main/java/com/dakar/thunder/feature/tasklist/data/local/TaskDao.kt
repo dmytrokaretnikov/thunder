@@ -21,6 +21,9 @@ interface TaskDao {
     @Query("DELETE FROM tasks")
     suspend fun clearAll()
 
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Transaction
     suspend fun replaceAll(tasks: List<TaskEntity>) {
         clearAll()

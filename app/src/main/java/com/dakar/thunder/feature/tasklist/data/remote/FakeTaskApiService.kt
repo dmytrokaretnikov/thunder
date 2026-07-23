@@ -80,6 +80,11 @@ class FakeTaskApiService(
         }
     }
 
+    override suspend fun deleteTask(token: String, id: Long) {
+        simulateNetwork()
+        mutex.withLock { tasks.removeAll { it.id == id } }
+    }
+
     private suspend fun simulateNetwork() {
         delay(delayRangeMs.random())
         if (failureSource.shouldFail()) throw IOException("Simulated network failure")

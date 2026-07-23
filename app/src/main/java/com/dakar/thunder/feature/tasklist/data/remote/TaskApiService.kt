@@ -1,6 +1,7 @@
 package com.dakar.thunder.feature.tasklist.data.remote
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
@@ -25,4 +26,10 @@ interface TaskApiService {
         @Header("Authorization") token: String,
         @Body request: TaskDto,
     ): TaskDto
+
+    @DELETE("task")
+    suspend fun deleteTask(
+        @Header("Authorization") token: String,
+        @Header("id") id: Long,
+    )
 }

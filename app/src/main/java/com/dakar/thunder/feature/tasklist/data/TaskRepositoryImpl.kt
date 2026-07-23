@@ -56,4 +56,16 @@ class TaskRepositoryImpl(
         val updated = api.updateTask(token, request)
         dao.insertAll(listOf(updated.toEntity()))
     }
+
+    override suspend fun delete(taskId: Long): Result<Unit> {
+        val original = dao.getById(taskId) ?: return Result.failure(IllegalStateException("Task $taskId not found"))
+
+        dao.deleteById(taskId)
+        return runCatching {
+            val token = tokenRepository.getToken()
+            api.deleteTask(token, taskId)
+        }.onFailure {
+            dao.insertAll(listOf(original))
+        }
+    }
 }

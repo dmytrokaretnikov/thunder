@@ -5,6 +5,7 @@ import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.testutil.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -186,5 +187,65 @@ class TaskListViewModelTest {
 
         gate.complete(Unit)
         assertEquals(EditTaskUiState(), viewModel.editTaskState.value)
+    }
+
+    @Test
+    fun `swiping a task marks it pending-delete without deleting it yet`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+        val viewModel = TaskListViewModel(repository)
+
+        viewModel.requestDelete(sampleTask.id)
+
+        assertEquals(setOf(sampleTask.id), viewModel.pendingDeleteIds.value)
+        assertEquals(0, repository.deleteCallCount)
+    }
+
+    @Test
+    fun `swiping a task emits a delete request for the Snackbar to consume`() = runTest {
+        val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
+
+        viewModel.requestDelete(sampleTask.id)
+
+        assertEquals(sampleTask.id, viewModel.deleteRequests.first())
+    }
+
+    @Test
+    fun `undo clears the pending-delete mark and never calls delete`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+        val viewModel = TaskListViewModel(repository)
+        viewModel.requestDelete(sampleTask.id)
+
+        viewModel.undoDelete(sampleTask.id)
+
+        assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
+        assertEquals(0, repository.deleteCallCount)
+    }
+
+    @Test
+    fun `confirming after the undo window expires calls delete and clears the pending mark`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+        val viewModel = TaskListViewModel(repository)
+        viewModel.requestDelete(sampleTask.id)
+
+        viewModel.confirmDelete(sampleTask.id)
+
+        assertEquals(1, repository.deleteCallCount)
+        assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
+        assertEquals(TaskListUiState.Empty, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a failed delete after the undo window expires restores the task with an error`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask)).apply {
+            nextDeleteResult = Result.failure(RuntimeException("couldn't delete"))
+        }
+        val viewModel = TaskListViewModel(repository)
+        viewModel.requestDelete(sampleTask.id)
+
+        viewModel.confirmDelete(sampleTask.id)
+
+        assertEquals("couldn't delete", viewModel.actionError.value)
+        assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
+        assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
     }
 }

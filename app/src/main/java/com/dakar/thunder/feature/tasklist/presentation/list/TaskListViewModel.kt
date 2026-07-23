@@ -6,11 +6,14 @@ import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,6 +33,10 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
         taskListUiState(tasks, refreshing, error, succeeded)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
+    /** Swiped-away tasks awaiting the Snackbar undo window — hidden in place, never removed from the list. */
+    private val _pendingDeleteIds = MutableStateFlow<Set<Long>>(emptySet())
+    val pendingDeleteIds: StateFlow<Set<Long>> = _pendingDeleteIds.asStateFlow()
+
     private val _addTaskState = MutableStateFlow(AddTaskUiState())
     val addTaskState: StateFlow<AddTaskUiState> = _addTaskState.asStateFlow()
     private var createJob: Job? = null
@@ -40,6 +47,14 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
     private val _editTaskState = MutableStateFlow(EditTaskUiState())
     val editTaskState: StateFlow<EditTaskUiState> = _editTaskState.asStateFlow()
     private var editJob: Job? = null
+
+    private val _deleteRequests = Channel<Long>(Channel.BUFFERED)
+    /**
+     * One-shot events, not state — plain [Flow] rather than [StateFlow] so each swipe is
+     * delivered to the collector exactly once instead of being replayed as a "current value".
+     * One delete-undo Snackbar at a time, in swipe order — collect and resolve via [undoDelete]/[confirmDelete].
+     */
+    val deleteRequests: Flow<Long> = _deleteRequests.receiveAsFlow()
 
     init {
         refresh()
@@ -120,6 +135,25 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
                         error = throwable.message ?: "Couldn't save task",
                     )
                 }
+        }
+    }
+
+    fun requestDelete(taskId: Long) {
+        _pendingDeleteIds.value = _pendingDeleteIds.value + taskId
+        _deleteRequests.trySend(taskId)
+    }
+
+    fun undoDelete(taskId: Long) {
+        _pendingDeleteIds.value = _pendingDeleteIds.value - taskId
+    }
+
+    fun confirmDelete(taskId: Long) {
+        viewModelScope.launch {
+            repository.delete(taskId)
+                .onFailure { throwable ->
+                    _actionError.value = throwable.message ?: "Couldn't delete task"
+                }
+            _pendingDeleteIds.value = _pendingDeleteIds.value - taskId
         }
     }
 }

@@ -26,6 +26,9 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         private set
     var updateCallCount = 0
         private set
+    var deleteCallCount = 0
+        private set
+    var nextDeleteResult: Result<Unit> = Result.success(Unit)
     private var nextId = 1000L
 
     override fun observeTasks(): Flow<List<Task>> = tasks
@@ -64,6 +67,15 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
             tasks.value = tasks.value.map {
                 if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority) else it
             }
+        }
+        return result
+    }
+
+    override suspend fun delete(taskId: Long): Result<Unit> {
+        deleteCallCount++
+        val result = nextDeleteResult
+        if (result.isSuccess) {
+            tasks.value = tasks.value.filterNot { it.id == taskId }
         }
         return result
     }

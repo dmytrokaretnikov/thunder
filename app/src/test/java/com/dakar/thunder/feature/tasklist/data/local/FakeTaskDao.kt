@@ -22,4 +22,8 @@ class FakeTaskDao : TaskDao {
     override suspend fun clearAll() {
         state.value = emptyList()
     }
+
+    override suspend fun deleteById(id: Long) {
+        state.value = state.value.filterNot { it.id == id }
+    }
 }

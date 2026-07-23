@@ -1,6 +1,8 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -8,13 +10,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -68,10 +77,34 @@ fun TaskListScreen(
         actionError?.let { snackbarHostState.showSnackbar(it) }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.deleteRequests.collect { taskId ->
+            val result = snackbarHostState.showSnackbar(
+                message = "Task deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.undoDelete(taskId)
+            } else {
+                viewModel.confirmDelete(taskId)
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = { ThunderTopAppBar() },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            // Renders directly rather than via SnackbarHost's default (AnimatedVisibility-wrapped)
+            // implementation: on the test device/emulator used during development, that wrapper
+            // never became visible even though showSnackbar() resolved with the correct timing.
+            // Revisit if this turns out to be emulator-specific rather than a real device issue.
+            val data = snackbarHostState.currentSnackbarData
+            if (data != null) {
+                Snackbar(snackbarData = data, modifier = Modifier.padding(16.dp))
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = viewModel::openAddTaskDialog) {
                 Icon(Icons.Default.Add, contentDescription = "Add task")
@@ -86,13 +119,18 @@ fun TaskListScreen(
                 onRetry = viewModel::refresh,
                 modifier = Modifier.padding(innerPadding),
             )
-            is TaskListUiState.Content -> TaskListContent(
-                state = state,
-                listState = listState,
-                onDoneChange = viewModel::setTaskDone,
-                onTaskClick = viewModel::openEditTaskDialog,
-                modifier = Modifier.padding(innerPadding),
-            )
+            is TaskListUiState.Content -> {
+                val pendingDeleteIds by viewModel.pendingDeleteIds.collectAsStateWithLifecycle()
+                TaskListContent(
+                    state = state,
+                    listState = listState,
+                    pendingDeleteIds = pendingDeleteIds,
+                    onDoneChange = viewModel::setTaskDone,
+                    onTaskClick = viewModel::openEditTaskDialog,
+                    onSwipeToDelete = viewModel::requestDelete,
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
         }
     }
 
@@ -128,17 +166,27 @@ fun TaskListScreen(
 private fun TaskListContent(
     state: TaskListUiState.Content,
     listState: LazyListState,
+    pendingDeleteIds: Set<Long>,
     onDoneChange: (taskId: Long, done: Boolean) -> Unit,
     onTaskClick: (Task) -> Unit,
+    onSwipeToDelete: (taskId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(state = listState, modifier = modifier) {
         itemsIndexed(state.tasks, key = { _, task -> task.id }) { _, task ->
-            TaskRow(
-                task = task,
-                onDoneChange = { done -> onDoneChange(task.id, done) },
-                onClick = { onTaskClick(task) },
-            )
+            // Rows stay mounted continuously (never added/removed from the list) rather than
+            // being filtered out of `state.tasks`. Removing an item outright caused its
+            // SwipeToDismissBoxState to be retained (via LazyColumn's slot reuse) and shown
+            // stuck in its swiped-away position when the item reappeared after Undo, on the
+            // test device/emulator used during development.
+            if (task.id !in pendingDeleteIds) {
+                SwipeableTaskRow(
+                    task = task,
+                    onDoneChange = { done -> onDoneChange(task.id, done) },
+                    onClick = { onTaskClick(task) },
+                    onSwipeToDelete = { onSwipeToDelete(task.id) },
+                )
+            }
         }
         if (state.isRefreshing) {
             item {
@@ -149,5 +197,45 @@ private fun TaskListContent(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableTaskRow(
+    task: Task,
+    onDoneChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    onSwipeToDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.StartToEnd || value == SwipeToDismissBoxValue.EndToStart) {
+                onSwipeToDelete()
+            }
+            true
+        },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Delete task",
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
+    ) {
+        TaskRow(task = task, onDoneChange = onDoneChange, onClick = onClick)
     }
 }
