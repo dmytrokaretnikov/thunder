@@ -22,8 +22,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
@@ -71,12 +71,12 @@ fun TaskListScreen(
 
     val backgroundError = (uiState as? TaskListUiState.Content)?.error
     LaunchedEffect(backgroundError) {
-        backgroundError?.let { snackbarHostState.showSnackbar(it) }
+        backgroundError?.let { snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
 
     val actionError by viewModel.actionError.collectAsStateWithLifecycle()
     LaunchedEffect(actionError) {
-        actionError?.let { snackbarHostState.showSnackbar(it) }
+        actionError?.let { snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
 
     LaunchedEffect(Unit) {
@@ -115,14 +115,7 @@ fun TaskListScreen(
             )
         },
         snackbarHost = {
-            // Renders directly rather than via SnackbarHost's default (AnimatedVisibility-wrapped)
-            // implementation: on the test device/emulator used during development, that wrapper
-            // never became visible even though showSnackbar() resolved with the correct timing.
-            // Revisit if this turns out to be emulator-specific rather than a real device issue.
-            val data = snackbarHostState.currentSnackbarData
-            if (data != null) {
-                Snackbar(snackbarData = data, modifier = Modifier.padding(16.dp))
-            }
+            SnackbarHost(hostState = snackbarHostState)
         },
         floatingActionButton = {
             FloatingActionButton(onClick = viewModel::openAddTaskDialog) {
