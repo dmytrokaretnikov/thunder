@@ -1,0 +1,24 @@
+# Build outputs — large, generated, not useful for AI context
+**/build/
+.gradle/
+
+# Native build intermediates
+.externalNativeBuild/
+.cxx/
+
+# Compiled artifacts
+*.apk
+*.aab
+*.aar
+*.dex
+*.class
+
+# IDE state (not code)
+.idea/
+*.iml
+
+# Captures / profiling output
+captures/
+
+# macOS cruft
+.DS_Store
