@@ -61,7 +61,8 @@ class FakeTaskApiService(
     override suspend fun getTasks(token: String): List<TaskDto> {
         delay(getTasksDelayMs)
         if (failureSource.shouldFail()) throw IOException("Simulated network failure")
-        return mutex.withLock { tasks.toList() }
+        val priorities = listOf("Low", "Medium", "High")
+        return mutex.withLock { tasks.map { it.copy(priority = priorities.random()) } }
     }
 
     override suspend fun createTask(

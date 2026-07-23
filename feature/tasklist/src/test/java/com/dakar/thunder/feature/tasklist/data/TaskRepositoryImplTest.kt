@@ -57,7 +57,7 @@ class TaskRepositoryImplTest {
         }
 
     @Test
-    fun `refresh is a no-op when the database already has tasks`() =
+    fun `a failing refresh with existing data returns failure but preserves the database`() =
         runTest {
             val dao = FakeTaskDao()
             val tokenRepository = newTokenRepository()
@@ -65,10 +65,10 @@ class TaskRepositoryImplTest {
             TaskRepositoryImpl(instantApi(), dao, tokenRepository).refresh()
             assertEquals(4, dao.observeTasks().first().size)
 
-            // Second refresh — even with a broken API — leaves data untouched and succeeds
+            // A subsequent refresh with a broken API returns failure but keeps existing rows
             val result = TaskRepositoryImpl(instantApi { true }, dao, tokenRepository).refresh()
 
-            assertTrue(result.isSuccess)
+            assertTrue(result.isFailure)
             assertEquals(4, dao.observeTasks().first().size)
         }
 

@@ -134,7 +134,16 @@ class TaskListViewModel(
         )
 
     init {
-        refresh()
+        // Startup strategy: check the current DB snapshot once.
+        // • Empty DB  → cold start, fetch seed data from the fake server (shows 2 s loading).
+        // • Populated → warm start, use existing DB tasks immediately without hitting the server.
+        viewModelScope.launch {
+            if (useCases.observeTasks().first().isEmpty()) {
+                refresh()
+            } else {
+                hasSuccessfulFetch.value = true
+            }
+        }
         // Process-death restore: SavedStateHandle carries only the edited task's id, not the
         // Task itself. Repopulate from live data once it's available.
         val editingTaskId = savedStateHandle.get<Long>(KEY_EDITING_TASK_ID)
