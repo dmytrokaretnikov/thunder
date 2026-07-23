@@ -15,15 +15,21 @@ jacoco {
 
 val fileFilter =
     listOf(
+        // Android boilerplate
         "**/R.class",
         "**/R\$*.class",
         "**/BuildConfig.*",
         "**/Manifest*.*",
+        // Test classes
         "**/*Test*.*",
         "android/**/*.*",
+        // Generated (Room, kotlinx.serialization)
         "**/*_Impl.*",
         "**/di/**",
         "**/*\$serializer.*",
+        // Compose UI — not meaningful to measure with unit tests
+        "**/presentation/**",
+        "**/*ComposableSingletons*.*",
     )
 
 val modules =
