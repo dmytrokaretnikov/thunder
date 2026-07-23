@@ -6,5 +6,5 @@ val appModules =
         networkModule,
         databaseModule,
         repositoryModule,
-        viewModelModule,
+        taskListViewModelModule,
     )

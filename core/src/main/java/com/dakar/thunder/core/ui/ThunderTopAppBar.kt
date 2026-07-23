@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import com.dakar.thunder.R
+import com.dakar.thunder.core.R
 
 /**
  * App-wide top app bar: title centered (or, in search mode, swapped for a search field), an

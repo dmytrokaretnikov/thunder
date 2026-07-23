@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">thunder</string>
+    <string name="search_tasks">Search tasks</string>
+    <string name="close_search">Close search</string>
+</resources>
