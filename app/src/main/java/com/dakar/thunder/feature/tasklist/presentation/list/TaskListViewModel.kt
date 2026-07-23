@@ -54,9 +54,12 @@ class TaskListViewModel(
             .debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
 
+    private val _sortMode = MutableStateFlow(SortMode.CREATION)
+    val sortMode: StateFlow<SortMode> = _sortMode.asStateFlow()
+
     val uiState: StateFlow<TaskListUiState> =
-        combine(baseUiState, debouncedSearchQuery) { state, query ->
-            applySearch(state, query)
+        combine(baseUiState, debouncedSearchQuery, _sortMode) { state, query, mode ->
+            applySort(applySearch(state, query), mode)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
     /** Swiped-away tasks awaiting the Snackbar undo window — hidden in place, never removed from the list. */
@@ -98,6 +101,10 @@ class TaskListViewModel(
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun setSortMode(mode: SortMode) {
+        _sortMode.value = mode
     }
 
     fun refresh() {

@@ -81,4 +81,54 @@ class TaskListUiStateTest {
         assertEquals(TaskListUiState.Empty, applySearch(TaskListUiState.Empty, "anything"))
         assertEquals(TaskListUiState.Error("boom"), applySearch(TaskListUiState.Error("boom"), "anything"))
     }
+
+    @Test
+    fun `creation sort orders tasks oldest first`() {
+        val older = sampleTask.copy(id = 1, createdAt = 100)
+        val newer = sampleTask.copy(id = 2, createdAt = 200)
+        val content = TaskListUiState.Content(persistentListOf(newer, older), isRefreshing = false, error = null)
+
+        val result = applySort(content, SortMode.CREATION)
+
+        assertEquals(TaskListUiState.Content(persistentListOf(older, newer), isRefreshing = false, error = null), result)
+    }
+
+    @Test
+    fun `priority sort orders High, then Medium, then Low, with creation order as tiebreaker`() {
+        val low = Task(id = 1, title = "Low", notes = "", priority = Priority.LOW, done = false, createdAt = 1)
+        val highOld = Task(id = 2, title = "High old", notes = "", priority = Priority.HIGH, done = false, createdAt = 2)
+        val medium = Task(id = 3, title = "Medium", notes = "", priority = Priority.MEDIUM, done = false, createdAt = 3)
+        val highNew = Task(id = 4, title = "High new", notes = "", priority = Priority.HIGH, done = false, createdAt = 4)
+        val content = TaskListUiState.Content(persistentListOf(low, highOld, medium, highNew), isRefreshing = false, error = null)
+
+        val result = applySort(content, SortMode.PRIORITY)
+
+        assertEquals(
+            TaskListUiState.Content(persistentListOf(highOld, highNew, medium, low), isRefreshing = false, error = null),
+            result,
+        )
+    }
+
+    @Test
+    fun `completion sort orders incomplete before done, with creation order as tiebreaker`() {
+        val doneOld = sampleTask.copy(id = 1, done = true, createdAt = 1)
+        val incompleteNew = sampleTask.copy(id = 2, done = false, createdAt = 2)
+        val incompleteOld = sampleTask.copy(id = 3, done = false, createdAt = 3)
+        val content =
+            TaskListUiState.Content(persistentListOf(doneOld, incompleteNew, incompleteOld), isRefreshing = false, error = null)
+
+        val result = applySort(content, SortMode.COMPLETION)
+
+        assertEquals(
+            TaskListUiState.Content(persistentListOf(incompleteNew, incompleteOld, doneOld), isRefreshing = false, error = null),
+            result,
+        )
+    }
+
+    @Test
+    fun `sort is only applied to Content, other states pass through unchanged`() {
+        assertEquals(TaskListUiState.Loading, applySort(TaskListUiState.Loading, SortMode.PRIORITY))
+        assertEquals(TaskListUiState.Empty, applySort(TaskListUiState.Empty, SortMode.PRIORITY))
+        assertEquals(TaskListUiState.Error("boom"), applySort(TaskListUiState.Error("boom"), SortMode.PRIORITY))
+    }
 }

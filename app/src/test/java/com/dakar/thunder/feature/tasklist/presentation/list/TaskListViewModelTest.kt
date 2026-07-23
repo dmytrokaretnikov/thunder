@@ -339,4 +339,20 @@ class TaskListViewModelTest {
             assertEquals("", viewModel.searchQuery.value)
             assertEquals(2, (viewModel.uiState.value as TaskListUiState.Content).tasks.size)
         }
+
+    @Test
+    fun `changing sort mode reorders the visible list`() =
+        runTest {
+            val high = Task(id = 2, title = "High", notes = "", priority = Priority.HIGH, done = false, createdAt = 2)
+            val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask, high)))
+            check((viewModel.uiState.value as TaskListUiState.Content).tasks == persistentListOf(sampleTask, high))
+
+            viewModel.setSortMode(SortMode.PRIORITY)
+
+            assertEquals(SortMode.PRIORITY, viewModel.sortMode.value)
+            assertEquals(
+                TaskListUiState.Content(persistentListOf(high, sampleTask), isRefreshing = false, error = null),
+                viewModel.uiState.value,
+            )
+        }
 }

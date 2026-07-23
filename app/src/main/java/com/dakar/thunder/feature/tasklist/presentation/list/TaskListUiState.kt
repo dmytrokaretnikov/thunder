@@ -1,6 +1,7 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
 import androidx.compose.runtime.Immutable
+import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -57,3 +58,25 @@ fun applySearch(
         state.copy(tasks = filtered.toImmutableList())
     }
 }
+
+/** Applied on top of the already-resolved [state] (Loading/Error/Empty untouched) and after search. */
+fun applySort(
+    state: TaskListUiState,
+    mode: SortMode,
+): TaskListUiState {
+    if (state !is TaskListUiState.Content) return state
+    val sorted =
+        when (mode) {
+            SortMode.CREATION -> state.tasks.sortedBy { it.createdAt }
+            SortMode.PRIORITY -> state.tasks.sortedWith(compareBy({ it.priority.urgencyRank() }, { it.createdAt }))
+            SortMode.COMPLETION -> state.tasks.sortedWith(compareBy({ it.done }, { it.createdAt }))
+        }
+    return state.copy(tasks = sorted.toImmutableList())
+}
+
+private fun Priority.urgencyRank(): Int =
+    when (this) {
+        Priority.HIGH -> 0
+        Priority.MEDIUM -> 1
+        Priority.LOW -> 2
+    }
