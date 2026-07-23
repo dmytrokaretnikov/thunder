@@ -132,4 +132,59 @@ class TaskListViewModelTest {
         assertEquals("couldn't update", viewModel.actionError.value)
         assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
     }
+
+    @Test
+    fun `opening the edit dialog pre-fills it from the tapped task`() = runTest {
+        val viewModel = TaskListViewModel(FakeTaskRepository(serverTasks = listOf(sampleTask)))
+
+        viewModel.openEditTaskDialog(sampleTask)
+
+        assertEquals(EditTaskUiState(task = sampleTask), viewModel.editTaskState.value)
+    }
+
+    @Test
+    fun `a successful edit closes the dialog`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openEditTaskDialog(sampleTask)
+
+        viewModel.updateTask("Edited title", "notes", Priority.HIGH)
+
+        assertEquals(1, repository.updateCallCount)
+        assertEquals(EditTaskUiState(), viewModel.editTaskState.value)
+    }
+
+    @Test
+    fun `a failed edit keeps the dialog open with the error shown`() = runTest {
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask)).apply {
+            nextUpdateResult = Result.failure(RuntimeException("save failed"))
+        }
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openEditTaskDialog(sampleTask)
+
+        viewModel.updateTask("Edited title", "notes", Priority.HIGH)
+
+        assertEquals(
+            EditTaskUiState(task = sampleTask, isSaving = false, error = "save failed"),
+            viewModel.editTaskState.value,
+        )
+    }
+
+    @Test
+    fun `dismissing the edit dialog while a save is in flight is ignored`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeTaskRepository(serverTasks = listOf(sampleTask)).apply { updateGate = gate }
+        val viewModel = TaskListViewModel(repository)
+        viewModel.openEditTaskDialog(sampleTask)
+
+        viewModel.updateTask("Edited title", "notes", Priority.HIGH)
+        assertTrue(viewModel.editTaskState.value.isSaving)
+
+        viewModel.dismissEditTaskDialog()
+        assertTrue(viewModel.editTaskState.value.task != null)
+        assertTrue(viewModel.editTaskState.value.isSaving)
+
+        gate.complete(Unit)
+        assertEquals(EditTaskUiState(), viewModel.editTaskState.value)
+    }
 }

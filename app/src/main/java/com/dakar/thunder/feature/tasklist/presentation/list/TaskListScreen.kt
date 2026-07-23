@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dakar.thunder.core.ui.ThunderTopAppBar
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.presentation.dialog.TaskFormDialog
 import org.koin.androidx.compose.koinViewModel
 
@@ -37,6 +38,7 @@ fun TaskListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val addTaskState by viewModel.addTaskState.collectAsStateWithLifecycle()
+    val editTaskState by viewModel.editTaskState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -88,6 +90,7 @@ fun TaskListScreen(
                 state = state,
                 listState = listState,
                 onDoneChange = viewModel::setTaskDone,
+                onTaskClick = viewModel::openEditTaskDialog,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -105,6 +108,20 @@ fun TaskListScreen(
             onSave = viewModel::createTask,
         )
     }
+
+    val editingTask = editTaskState.task
+    if (editingTask != null) {
+        TaskFormDialog(
+            dialogTitle = "Edit task",
+            initialTitle = editingTask.title,
+            initialNotes = editingTask.notes,
+            initialPriority = editingTask.priority,
+            isSaving = editTaskState.isSaving,
+            errorMessage = editTaskState.error,
+            onDismiss = viewModel::dismissEditTaskDialog,
+            onSave = viewModel::updateTask,
+        )
+    }
 }
 
 @Composable
@@ -112,11 +129,16 @@ private fun TaskListContent(
     state: TaskListUiState.Content,
     listState: LazyListState,
     onDoneChange: (taskId: Long, done: Boolean) -> Unit,
+    onTaskClick: (Task) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(state = listState, modifier = modifier) {
         itemsIndexed(state.tasks, key = { _, task -> task.id }) { _, task ->
-            TaskRow(task = task, onDoneChange = { done -> onDoneChange(task.id, done) })
+            TaskRow(
+                task = task,
+                onDoneChange = { done -> onDoneChange(task.id, done) },
+                onClick = { onTaskClick(task) },
+            )
         }
         if (state.isRefreshing) {
             item {

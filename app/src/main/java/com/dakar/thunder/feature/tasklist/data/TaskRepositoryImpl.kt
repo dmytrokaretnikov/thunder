@@ -48,4 +48,12 @@ class TaskRepositoryImpl(
             dao.insertAll(listOf(original))
         }
     }
+
+    override suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit> = runCatching {
+        val original = dao.getById(taskId) ?: error("Task $taskId not found")
+        val token = tokenRepository.getToken()
+        val request = original.copy(title = title, notes = notes, priority = priority.wireValue).toDto()
+        val updated = api.updateTask(token, request)
+        dao.insertAll(listOf(updated.toEntity()))
+    }
 }

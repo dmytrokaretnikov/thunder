@@ -3,6 +3,7 @@ package com.dakar.thunder.feature.tasklist.presentation.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
+import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.feature.tasklist.domain.repository.TaskRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,10 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
 
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError: StateFlow<String?> = _actionError.asStateFlow()
+
+    private val _editTaskState = MutableStateFlow(EditTaskUiState())
+    val editTaskState: StateFlow<EditTaskUiState> = _editTaskState.asStateFlow()
+    private var editJob: Job? = null
 
     init {
         refresh()
@@ -87,6 +92,33 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
             repository.setDone(taskId, done)
                 .onFailure { throwable ->
                     _actionError.value = throwable.message ?: "Couldn't update task"
+                }
+        }
+    }
+
+    fun openEditTaskDialog(task: Task) {
+        _editTaskState.value = EditTaskUiState(task = task)
+    }
+
+    fun dismissEditTaskDialog() {
+        if (_editTaskState.value.isSaving) return
+        _editTaskState.value = EditTaskUiState()
+    }
+
+    fun updateTask(title: String, notes: String, priority: Priority) {
+        val taskId = _editTaskState.value.task?.id ?: return
+        if (editJob?.isActive == true) return
+        editJob = viewModelScope.launch {
+            _editTaskState.value = _editTaskState.value.copy(isSaving = true, error = null)
+            repository.update(taskId, title, notes, priority)
+                .onSuccess {
+                    _editTaskState.value = EditTaskUiState()
+                }
+                .onFailure { throwable ->
+                    _editTaskState.value = _editTaskState.value.copy(
+                        isSaving = false,
+                        error = throwable.message ?: "Couldn't save task",
+                    )
                 }
         }
     }

@@ -106,4 +106,39 @@ class TaskRepositoryImplTest {
         assertTrue(result.isFailure)
         assertEquals(false, repository.observeTasks().first().first { it.id == taskId }.done)
     }
+
+    @Test
+    fun `update writes the edited fields once the server confirms them`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository).refresh()
+        val taskId = dao.observeTasks().first().first().id
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.update(taskId, title = "Edited title", notes = "Edited notes", priority = Priority.LOW)
+
+        assertTrue(result.isSuccess)
+        val updated = repository.observeTasks().first().first { it.id == taskId }
+        assertEquals("Edited title", updated.title)
+        assertEquals("Edited notes", updated.notes)
+        assertEquals(Priority.LOW, updated.priority)
+    }
+
+    @Test
+    fun `a failed update leaves the task at its prior values`() = runTest {
+        val dao = FakeTaskDao()
+        val tokenRepository = newTokenRepository()
+        val seedRepository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { false }, delayRangeMs = 0L..0L), dao, tokenRepository)
+        seedRepository.refresh()
+        val original = seedRepository.observeTasks().first().first()
+        val repository = TaskRepositoryImpl(FakeTaskApiService(failureSource = { true }, delayRangeMs = 0L..0L), dao, tokenRepository)
+
+        val result = repository.update(original.id, title = "Edited title", notes = "Edited notes", priority = Priority.LOW)
+
+        assertTrue(result.isFailure)
+        val unchanged = repository.observeTasks().first().first { it.id == original.id }
+        assertEquals(original.title, unchanged.title)
+        assertEquals(original.notes, unchanged.notes)
+        assertEquals(original.priority, unchanged.priority)
+    }
 }

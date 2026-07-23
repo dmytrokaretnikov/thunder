@@ -15,11 +15,16 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
     /** When set, create() suspends here until the test completes it — lets tests observe the in-flight state. */
     var createGate: CompletableDeferred<Unit>? = null
     var nextSetDoneResult: Result<Unit> = Result.success(Unit)
+    var nextUpdateResult: Result<Unit> = Result.success(Unit)
+    /** When set, update() suspends here until the test completes it. */
+    var updateGate: CompletableDeferred<Unit>? = null
     var refreshCallCount = 0
         private set
     var createCallCount = 0
         private set
     var setDoneCallCount = 0
+        private set
+    var updateCallCount = 0
         private set
     private var nextId = 1000L
 
@@ -47,6 +52,18 @@ class FakeTaskRepository(private val serverTasks: List<Task> = emptyList()) : Ta
         val result = nextSetDoneResult
         if (result.isSuccess) {
             tasks.value = tasks.value.map { if (it.id == taskId) it.copy(done = done) else it }
+        }
+        return result
+    }
+
+    override suspend fun update(taskId: Long, title: String, notes: String, priority: Priority): Result<Unit> {
+        updateCallCount++
+        updateGate?.await()
+        val result = nextUpdateResult
+        if (result.isSuccess) {
+            tasks.value = tasks.value.map {
+                if (it.id == taskId) it.copy(title = title, notes = notes, priority = priority) else it
+            }
         }
         return result
     }
