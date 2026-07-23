@@ -1,14 +1,18 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import androidx.compose.runtime.Immutable
 import com.dakar.thunder.feature.tasklist.domain.model.Task
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 sealed interface TaskListUiState {
     data object Loading : TaskListUiState
 
     data object Empty : TaskListUiState
 
+    @Immutable
     data class Content(
-        val tasks: List<Task>,
+        val tasks: ImmutableList<Task>,
         val isRefreshing: Boolean,
         val error: String? = null,
     ) : TaskListUiState
@@ -32,5 +36,5 @@ fun taskListUiState(
         tasks.isEmpty() && error != null -> TaskListUiState.Error(error)
         !hasSuccessfulFetch && isRefreshing -> TaskListUiState.Loading
         tasks.isEmpty() -> TaskListUiState.Empty
-        else -> TaskListUiState.Content(tasks = tasks, isRefreshing = isRefreshing, error = error)
+        else -> TaskListUiState.Content(tasks = tasks.toImmutableList(), isRefreshing = isRefreshing, error = error)
     }

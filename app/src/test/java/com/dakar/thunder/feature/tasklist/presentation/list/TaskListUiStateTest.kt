@@ -2,6 +2,7 @@ package com.dakar.thunder.feature.tasklist.presentation.list
 
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,7 +24,7 @@ class TaskListUiStateTest {
     @Test
     fun `content once tasks exist`() {
         val state = taskListUiState(tasks = listOf(sampleTask), isRefreshing = false, error = null, hasSuccessfulFetch = true)
-        assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), state)
+        assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), state)
     }
 
     @Test
@@ -41,12 +42,12 @@ class TaskListUiStateTest {
     @Test
     fun `stale-while-error keeps cached tasks visible with the error attached`() {
         val state = taskListUiState(tasks = listOf(sampleTask), isRefreshing = false, error = "boom", hasSuccessfulFetch = true)
-        assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = "boom"), state)
+        assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = "boom"), state)
     }
 
     @Test
     fun `isRefreshing carries through on content while a background refresh runs`() {
         val state = taskListUiState(tasks = listOf(sampleTask), isRefreshing = true, error = null, hasSuccessfulFetch = true)
-        assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = true, error = null), state)
+        assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = true, error = null), state)
     }
 }

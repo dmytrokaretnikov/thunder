@@ -4,6 +4,7 @@ import com.dakar.thunder.feature.tasklist.data.FakeTaskRepository
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
 import com.dakar.thunder.testutil.MainDispatcherRule
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -26,7 +27,7 @@ class TaskListViewModelTest {
             val viewModel = TaskListViewModel(repository)
 
             assertEquals(1, repository.refreshCallCount)
-            assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
         }
 
     @Test
@@ -53,7 +54,7 @@ class TaskListViewModelTest {
             viewModel.refresh()
 
             assertEquals(
-                TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = "network hiccup"),
+                TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = "network hiccup"),
                 viewModel.uiState.value,
             )
         }
@@ -142,7 +143,7 @@ class TaskListViewModelTest {
             viewModel.setTaskDone(sampleTask.id, true)
 
             assertEquals("couldn't update", viewModel.actionError.value)
-            assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
         }
 
     @Test
@@ -268,6 +269,6 @@ class TaskListViewModelTest {
 
             assertEquals("couldn't delete", viewModel.actionError.value)
             assertEquals(emptySet<Long>(), viewModel.pendingDeleteIds.value)
-            assertEquals(TaskListUiState.Content(listOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
+            assertEquals(TaskListUiState.Content(persistentListOf(sampleTask), isRefreshing = false, error = null), viewModel.uiState.value)
         }
 }
