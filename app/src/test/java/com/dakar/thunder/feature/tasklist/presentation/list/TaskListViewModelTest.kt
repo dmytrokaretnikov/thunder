@@ -1,5 +1,6 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import androidx.lifecycle.SavedStateHandle
 import com.dakar.thunder.feature.tasklist.data.FakeTaskRepository
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
 import com.dakar.thunder.feature.tasklist.domain.model.Task
@@ -381,5 +382,53 @@ class TaskListViewModelTest {
             viewModel.updateTask("Edited title", "notes", Priority.HIGH, dueDate)
 
             assertEquals(dueDate, (viewModel.uiState.value as TaskListUiState.Content).tasks.first().dueDate)
+        }
+
+    @Test
+    fun `search, sort, and add-dialog state survive process death via SavedStateHandle`() =
+        runTest {
+            val handle = SavedStateHandle()
+            val original = TaskListViewModel(FakeTaskRepository(), handle)
+            original.openSearch()
+            original.updateSearchQuery("bread")
+            original.setSortMode(SortMode.PRIORITY)
+            original.openAddTaskDialog()
+
+            // A fresh ViewModel backed by the SAME handle simulates the process-death restore
+            // path: Android hands the recreated ViewModel the previously-saved handle contents.
+            val restored = TaskListViewModel(FakeTaskRepository(), handle)
+
+            assertTrue(restored.isSearchActive.value)
+            assertEquals("bread", restored.searchQuery.value)
+            assertEquals(SortMode.PRIORITY, restored.sortMode.value)
+            assertTrue(restored.addTaskState.value.isOpen)
+        }
+
+    @Test
+    fun `the edit dialog reopens with the live task once restored from process death`() =
+        runTest {
+            val handle = SavedStateHandle()
+            val repository = FakeTaskRepository(serverTasks = listOf(sampleTask))
+            val original = TaskListViewModel(repository, handle)
+            original.openEditTaskDialog(sampleTask)
+
+            val restored = TaskListViewModel(repository, handle)
+
+            assertEquals(sampleTask, restored.editTaskState.value.task)
+        }
+
+    @Test
+    fun `closing search clears the persisted breadcrumbs too`() =
+        runTest {
+            val handle = SavedStateHandle()
+            val original = TaskListViewModel(FakeTaskRepository(), handle)
+            original.openSearch()
+            original.updateSearchQuery("bread")
+
+            original.closeSearch()
+            val restored = TaskListViewModel(FakeTaskRepository(), handle)
+
+            assertFalse(restored.isSearchActive.value)
+            assertEquals("", restored.searchQuery.value)
         }
 }

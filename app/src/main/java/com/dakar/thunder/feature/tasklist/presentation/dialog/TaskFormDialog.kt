@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +51,13 @@ fun TaskFormDialog(
     onDismiss: () -> Unit,
     onSave: (title: String, notes: String, priority: Priority, dueDate: LocalDate?) -> Unit,
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
-    var notes by remember { mutableStateOf(initialNotes) }
-    var priority by remember { mutableStateOf(initialPriority) }
-    var dueDate by remember { mutableStateOf(initialDueDate) }
+    // Saveable (not just remember) so in-progress, unsaved edits survive process death — the
+    // dialog reopens (per TaskListViewModel's SavedStateHandle-backed open/editing state) with
+    // whatever the user had typed, not the last-saved values.
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var notes by rememberSaveable { mutableStateOf(initialNotes) }
+    var priority by rememberSaveable { mutableStateOf(initialPriority) }
+    var dueDate by rememberSaveable { mutableStateOf(initialDueDate) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     AlertDialog(

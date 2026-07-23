@@ -7,6 +7,6 @@ import org.koin.dsl.module
 
 val viewModelModule =
     module {
-        viewModel { TaskListViewModel(get()) }
+        viewModel { TaskListViewModel(get(), get()) }
         viewModel { AppThemeViewModel(get()) }
     }

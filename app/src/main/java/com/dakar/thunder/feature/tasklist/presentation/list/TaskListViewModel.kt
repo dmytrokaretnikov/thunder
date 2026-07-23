@@ -1,5 +1,6 @@
 package com.dakar.thunder.feature.tasklist.presentation.list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dakar.thunder.feature.tasklist.domain.model.Priority
@@ -16,16 +17,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private const val SEARCH_DEBOUNCE_MS = 300L
+private const val KEY_SEARCH_ACTIVE = "search_active"
+private const val KEY_SEARCH_QUERY = "search_query"
+private const val KEY_SORT_MODE = "sort_mode"
+private const val KEY_ADD_DIALOG_OPEN = "add_dialog_open"
+private const val KEY_EDITING_TASK_ID = "editing_task_id"
 
 @OptIn(FlowPreview::class)
 class TaskListViewModel(
     private val repository: TaskRepository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     private val isRefreshing = MutableStateFlow(false)
     private val lastError = MutableStateFlow<String?>(null)
@@ -42,10 +51,10 @@ class TaskListViewModel(
             taskListUiState(tasks, refreshing, error, succeeded)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TaskListUiState.Loading)
 
-    private val _isSearchActive = MutableStateFlow(false)
+    private val _isSearchActive = MutableStateFlow(savedStateHandle[KEY_SEARCH_ACTIVE] ?: false)
     val isSearchActive: StateFlow<Boolean> = _isSearchActive.asStateFlow()
 
-    private val _searchQuery = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow(savedStateHandle[KEY_SEARCH_QUERY] ?: "")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     // No delay while the query is blank (the common case, e.g. right after closing search) so
@@ -55,7 +64,11 @@ class TaskListViewModel(
             .debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
 
-    private val _sortMode = MutableStateFlow(SortMode.CREATION)
+    private val _sortMode =
+        MutableStateFlow(
+            savedStateHandle.get<String>(KEY_SORT_MODE)?.let { runCatching { SortMode.valueOf(it) }.getOrNull() }
+                ?: SortMode.CREATION,
+        )
     val sortMode: StateFlow<SortMode> = _sortMode.asStateFlow()
 
     val uiState: StateFlow<TaskListUiState> =
@@ -67,7 +80,7 @@ class TaskListViewModel(
     private val _pendingDeleteIds = MutableStateFlow<Set<Long>>(emptySet())
     val pendingDeleteIds: StateFlow<Set<Long>> = _pendingDeleteIds.asStateFlow()
 
-    private val _addTaskState = MutableStateFlow(AddTaskUiState())
+    private val _addTaskState = MutableStateFlow(AddTaskUiState(isOpen = savedStateHandle[KEY_ADD_DIALOG_OPEN] ?: false))
     val addTaskState: StateFlow<AddTaskUiState> = _addTaskState.asStateFlow()
     private var createJob: Job? = null
 
@@ -89,23 +102,43 @@ class TaskListViewModel(
 
     init {
         refresh()
+        // Process-death restore: SavedStateHandle only carries the edited task's id, not the
+        // Task itself, so the edit dialog is repopulated from the (possibly newer) live data
+        // once it's available, rather than from a stale snapshot.
+        val editingTaskId = savedStateHandle.get<Long>(KEY_EDITING_TASK_ID)
+        if (editingTaskId != null) {
+            viewModelScope.launch {
+                val task =
+                    baseUiState
+                        .filterIsInstance<TaskListUiState.Content>()
+                        .first()
+                        .tasks
+                        .find { it.id == editingTaskId }
+                if (task != null) _editTaskState.value = EditTaskUiState(task = task)
+            }
+        }
     }
 
     fun openSearch() {
         _isSearchActive.value = true
+        savedStateHandle[KEY_SEARCH_ACTIVE] = true
     }
 
     fun closeSearch() {
         _isSearchActive.value = false
         _searchQuery.value = ""
+        savedStateHandle[KEY_SEARCH_ACTIVE] = false
+        savedStateHandle[KEY_SEARCH_QUERY] = ""
     }
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
     }
 
     fun setSortMode(mode: SortMode) {
         _sortMode.value = mode
+        savedStateHandle[KEY_SORT_MODE] = mode.name
     }
 
     fun refresh() {
@@ -127,11 +160,13 @@ class TaskListViewModel(
 
     fun openAddTaskDialog() {
         _addTaskState.value = AddTaskUiState(isOpen = true)
+        savedStateHandle[KEY_ADD_DIALOG_OPEN] = true
     }
 
     fun dismissAddTaskDialog() {
         if (_addTaskState.value.isSaving) return
         _addTaskState.value = AddTaskUiState(isOpen = false)
+        savedStateHandle[KEY_ADD_DIALOG_OPEN] = false
     }
 
     fun createTask(
@@ -148,6 +183,7 @@ class TaskListViewModel(
                     .create(title, notes, priority, dueDate)
                     .onSuccess {
                         _addTaskState.value = AddTaskUiState(isOpen = false)
+                        savedStateHandle[KEY_ADD_DIALOG_OPEN] = false
                     }.onFailure { throwable ->
                         _addTaskState.value =
                             _addTaskState.value.copy(
@@ -173,11 +209,13 @@ class TaskListViewModel(
 
     fun openEditTaskDialog(task: Task) {
         _editTaskState.value = EditTaskUiState(task = task)
+        savedStateHandle[KEY_EDITING_TASK_ID] = task.id
     }
 
     fun dismissEditTaskDialog() {
         if (_editTaskState.value.isSaving) return
         _editTaskState.value = EditTaskUiState()
+        savedStateHandle[KEY_EDITING_TASK_ID] = null
     }
 
     fun updateTask(
@@ -195,6 +233,7 @@ class TaskListViewModel(
                     .update(taskId, title, notes, priority, dueDate)
                     .onSuccess {
                         _editTaskState.value = EditTaskUiState()
+                        savedStateHandle[KEY_EDITING_TASK_ID] = null
                     }.onFailure { throwable ->
                         _editTaskState.value =
                             _editTaskState.value.copy(
